@@ -1,0 +1,118 @@
+---
+title: "Timezones, locale settings, and lookup code tables"
+description: "Retrieve timezone lists and locale settings for building AqDate objects, plus code table lookup values for visitor actions and resource attributes."
+---
+
+Many AgilQuest Reserve API fields rely on reference data — correct timezone identifiers for `AqDate` objects, language settings from the account locale, and integer `sysid` values from code tables for fields such as visitor action types and resource attribute types. This page covers the LocaleService, the timezone lookup, and the general-purpose LookupService that backs these references.
+
+## Timezones
+
+Every `AqDate` object in the API requires a `tzIdValue` — the IANA timezone string (for example, `"America/New_York"`). Use the timezones endpoint to retrieve the full list and find the `tzvalue` string that corresponds to your target timezone.
+
+### List all supported timezones
+
+```http
+GET /aq-api/timezones
+Authorization: Bearer <token>
+```
+
+Returns an array of `AQTimeZone` objects covering all timezones supported by the system.
+
+### AQTimeZone schema
+
+<ResponseField name="sysidTimeZone" type="integer">
+  Unique integer identifier for this timezone record. Use this to identify timezones internally, but pass `tzvalue` — not this integer — as `tzIdValue` in `AqDate` objects.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Human-readable display name for the timezone (for example, `"Eastern Time (US & Canada)"`). Use this for display purposes in your application.
+</ResponseField>
+
+<ResponseField name="tzvalue" type="string">
+  The IANA timezone identifier for this entry (for example, `"America/New_York"`). Use this string as the `tzIdValue` field in all `AqDate` objects throughout the API.
+</ResponseField>
+
+### Example response
+
+```json
+GET /aq-api/timezones
+
+[
+  {
+    "sysidTimeZone": 10,
+    "name": "Eastern Time (US & Canada)",
+    "tzvalue": "America/New_York"
+  },
+  {
+    "sysidTimeZone": 11,
+    "name": "Central Time (US & Canada)",
+    "tzvalue": "America/Chicago"
+  },
+  {
+    "sysidTimeZone": 12,
+    "name": "Mountain Time (US & Canada)",
+    "tzvalue": "America/Denver"
+  },
+  {
+    "sysidTimeZone": 13,
+    "name": "Pacific Time (US & Canada)",
+    "tzvalue": "America/Los_Angeles"
+  }
+]
+```
+
+<Tip>
+  Timezone data changes infrequently — typically only when governments adjust daylight saving rules. Cache the full list at application startup and refresh it on a daily or weekly schedule rather than fetching it on every request. When building an `AqDate` object, find the timezone you want in the list and use its `tzvalue` string (for example, `"America/New_York"`) as the `tzIdValue`.
+</Tip>
+
+---
+
+## Locale settings
+
+The locale endpoint returns language and default timezone configuration for the authenticated account. Use it to determine the account's preferred language for display strings and the default timezone to pre-populate in date pickers or other UI elements.
+
+### Get locale settings
+
+```http
+GET /aq-api/locale
+Authorization: Bearer <token>
+```
+
+Returns the locale configuration for the current account, including language settings and the account's default timezone.
+
+---
+
+## LookupService: code table values
+
+Many fields across the API accept integer `sysid` values that reference entries in system code tables. Rather than hardcoding these integers, retrieve them at runtime using the LookupService.
+
+### Retrieve code table values
+
+```http
+GET /aq-api/lookup/{codeTableName}
+Authorization: Bearer <token>
+```
+
+<ParamField path="codeTableName" type="string" required>
+  The name of the code table to retrieve. For example:
+  - `VisitorActionType` — action types for logging visitor events (used as `sysidActionType` in the visitor actions endpoint)
+  - `ResourceAttributeType` — attribute type categories for workspace resources
+</ParamField>
+
+Returns an array of code table entries, each with a `sysid` integer and a display name. Use the `sysid` value wherever the corresponding field is required in API requests.
+
+### Example: retrieve visitor action types
+
+```json
+GET /aq-api/lookup/VisitorActionType
+
+[
+  { "sysid": 1, "name": "Arrival" },
+  { "sysid": 2, "name": "Departure" },
+  { "sysid": 3, "name": "Check-in" }
+]
+```
+
+<Note>
+  The exact entries in a code table depend on your account configuration. Always retrieve code table values from the API rather than hardcoding `sysid` integers — the values may differ between accounts or change when an administrator adds new entries.
+</Note>

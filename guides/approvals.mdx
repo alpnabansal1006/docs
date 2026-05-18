@@ -1,0 +1,241 @@
+---
+title: "Configuring and using approval workflows in Reserve"
+description: "Learn how to set up approver groups, create multi-step approval flows, link them to requestor groups, and query pending approvals in AgilQuest Reserve."
+---
+
+Approval workflows let you require one or more designated reviewers to approve a reservation before it is confirmed. This is useful for high-demand rooms, executive spaces, resources with limited availability, or any space where you want administrative oversight over who books it. This guide walks through creating the building blocks of an approval workflow — approver groups, approval flows, and approval steps — and explains how requestor groups trigger them.
+
+## When approvals trigger
+
+A reservation enters an approval workflow when the resource it targets has `requiresApproval: true` set on its record **and** an `ApprovalFlow` is configured for the requestor's user group. When both conditions are met:
+
+1. The reservation is created with status `PENDING_APPROVAL`.
+2. Approvers in the first `ApprovalStep` are notified.
+3. The reservation moves to `CONFIRMED` only after all required steps are approved.
+4. If any step is rejected, the reservation status becomes `REJECTED` and the requestor is notified.
+
+<Note>If a resource has `requiresApproval: true` but no matching `ApprovalFlow` is found for the requestor's group, the reservation falls back to automatic confirmation. Ensure your approval flows cover the correct requestor groups.</Note>
+
+## Step 1: Create an approver group
+
+An `ApprovalApproverGroup` defines the set of users who can approve reservations at a given step. You can add multiple members — any one of them can approve on behalf of the group, unless you configure the step to require all members to approve.
+
+<Steps>
+  <Step title="Create the approver group">
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/approval-approver-groups
+
+    {
+      "name": "Facilities Approvers — Chicago",
+      "account": "yourorg",
+      "sysidForum": 10,
+      "groupMembers": [
+        { "sysidUser": 1042 },
+        { "sysidUser": 1093 }
+      ],
+      "active": true
+    }
+    ```
+
+    ```json Response
+    {
+      "sysidApproverGroup": 3,
+      "name": "Facilities Approvers — Chicago",
+      "account": "yourorg",
+      "sysidForum": 10,
+      "groupMembers": [
+        { "sysidUser": 1042, "username": "jsmith" },
+        { "sysidUser": 1093, "username": "mwilliams" }
+      ],
+      "active": true
+    }
+    ```
+
+    </CodeGroup>
+
+    Store the returned `sysidApproverGroup` — you will reference it when creating approval steps.
+  </Step>
+
+  <Step title="Add or remove members (optional)">
+    To update group membership after creation, send a `PUT` request with the full updated `groupMembers` array. The API replaces all existing members with the ones you provide.
+
+    ```json
+    PUT /aq-api/approval-approver-groups/3
+
+    {
+      "sysidApproverGroup": 3,
+      "groupMembers": [
+        { "sysidUser": 1042 },
+        { "sysidUser": 1093 },
+        { "sysidUser": 1101 }
+      ]
+    }
+    ```
+  </Step>
+</Steps>
+
+## Step 2: Create an approval flow
+
+An `ApprovalFlow` ties together one or more `ApprovalStep` objects into a sequential workflow, and specifies which requestor groups trigger it. When a user in a linked requestor group books an approval-required resource, this flow is applied.
+
+<Steps>
+  <Step title="Define the approval flow with steps">
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/approval-flows
+
+    {
+      "name": "Executive Space Approval",
+      "account": "yourorg",
+      "sysidForum": 10,
+      "active": true,
+      "approvalSteps": [
+        {
+          "stepName": "Facilities Review",
+          "approveOrder": 1,
+          "sysidApproverGroup": 3,
+          "requireAllApprovers": false,
+          "notifyRequestorOnApproval": true,
+          "notifyRequestorOnRejection": true
+        },
+        {
+          "stepName": "Executive Admin Sign-off",
+          "approveOrder": 2,
+          "sysidApproverGroup": 7,
+          "requireAllApprovers": true,
+          "notifyRequestorOnApproval": true,
+          "notifyRequestorOnRejection": true
+        }
+      ],
+      "requestorGroups": [
+        { "sysidUserGroup": 55 },
+        { "sysidUserGroup": 62 }
+      ]
+    }
+    ```
+
+    ```json Response
+    {
+      "sysidApprovalFlow": 12,
+      "name": "Executive Space Approval",
+      "account": "yourorg",
+      "sysidForum": 10,
+      "active": true,
+      "approvalSteps": [
+        {
+          "sysidApprovalStep": 31,
+          "stepName": "Facilities Review",
+          "approveOrder": 1,
+          "sysidApproverGroup": 3,
+          "requireAllApprovers": false,
+          "notifyRequestorOnApproval": true,
+          "notifyRequestorOnRejection": true
+        },
+        {
+          "sysidApprovalStep": 32,
+          "stepName": "Executive Admin Sign-off",
+          "approveOrder": 2,
+          "sysidApproverGroup": 7,
+          "requireAllApprovers": true,
+          "notifyRequestorOnApproval": true,
+          "notifyRequestorOnRejection": true
+        }
+      ],
+      "requestorGroups": [
+        { "sysidUserGroup": 55 },
+        { "sysidUserGroup": 62 }
+      ]
+    }
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Approval steps and ordering
+
+Each `ApprovalStep` within a flow has an `approveOrder` field that determines the sequence. Steps execute in ascending order — step `1` is evaluated first, then step `2`, and so on. The next step is not triggered until the previous one is fully approved.
+
+| Field | Type | Description |
+|---|---|---|
+| `stepName` | string | Descriptive label for the step |
+| `approveOrder` | integer | Execution order within the flow (ascending) |
+| `sysidApproverGroup` | integer | ID of the `ApprovalApproverGroup` assigned to this step |
+| `requireAllApprovers` | boolean | If `true`, every group member must approve; if `false`, any one member suffices |
+| `notifyRequestorOnApproval` | boolean | Send a notification to the requestor when this step is approved |
+| `notifyRequestorOnRejection` | boolean | Send a notification to the requestor when this step is rejected |
+
+<Warning>Gaps in `approveOrder` values are allowed but not recommended. If you need to insert a new step between existing steps, update the `approveOrder` values of all affected steps in the same request to avoid ambiguity.</Warning>
+
+## How requestor groups trigger approval flows
+
+The `requestorGroups` array on an `ApprovalFlow` lists the user groups whose members are subject to the flow. When a reservation is created:
+
+1. The system looks up the `sysidUserGroup` memberships of the requesting user (`sysidUser`).
+2. It checks all active `ApprovalFlow` records for flows whose `requestorGroups` include any of those groups.
+3. If a match is found and the reserved resource has `requiresApproval: true`, the flow is applied.
+
+<Note>A user can belong to multiple groups. If more than one `ApprovalFlow` matches, the system applies the most specifically scoped flow first (by `sysidForum`). If two flows match at the same scope, behavior is account-configured. Contact your administrator to set a precedence rule.</Note>
+
+To manage user group membership, see the [User management guide](/guides/user-management).
+
+## Querying pending approvals
+
+Approvers can query reservations that are waiting for their action using the [approvals API](/api-reference/approvals).
+
+### List pending approvals for an approver group
+
+```json
+GET /aq-api/approvals/pending?sysidApproverGroup=3&startRow=0&maxRows=20
+```
+
+**Response:**
+
+```json
+{
+  "pendingApprovals": [
+    {
+      "sysidApprovalRequest": 441,
+      "sysidReservation": 9041,
+      "resourceName": "Executive Boardroom",
+      "requestorName": "Ana Lopez",
+      "sysidApprovalStep": 31,
+      "stepName": "Facilities Review",
+      "submittedAt": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 14,
+        "hour": 10,
+        "minute": 30,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      }
+    }
+  ],
+  "hasAdditional": false
+}
+```
+
+### Approve or reject a pending request
+
+```json
+POST /aq-api/approvals/9041/approve
+
+{
+  "sysidApprovalRequest": 441,
+  "sysidApproverUser": 1042,
+  "decision": "APPROVED",
+  "comments": "Confirmed availability with facilities team."
+}
+```
+
+<Tip>Set `decision` to `"REJECTED"` and include a `comments` string to provide the requestor with a reason for the rejection. The comments field is displayed in the rejection notification email.</Tip>
+
+## Related guides
+
+- [User management](/guides/user-management) — Create user groups to use as requestor groups and approver group members.
+- [Making a reservation](/guides/making-a-reservation) — Understand how approval status affects reservation confirmations.
+- [Managing resources](/guides/managing-resources) — Set `requiresApproval: true` on resources that need oversight.

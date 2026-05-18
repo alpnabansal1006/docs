@@ -1,0 +1,269 @@
+---
+title: "Account configuration: roles, departments, and settings"
+description: "Configure your account's roles, managers, departments, business units, and display settings using the AgilQuest Reserve account API endpoints."
+---
+
+The account management endpoints let you read and update your account record as well as manage all organizational sub-resources attached to it: roles, managers, departments, business units, job titles, external meeting settings, display links, and account images. Because account-level settings propagate to all users and resources within the account, exercise care when modifying them in a production environment.
+
+<Note>
+  Account-level settings affect all users and resources within the account. Changes to roles, departments, or display configuration take effect immediately for everyone in the account.
+</Note>
+
+---
+
+## Account overview
+
+### Get account
+
+Retrieves the account record for the authenticated owner.
+
+```bash
+GET /aq-api/accounts/{sysidAccount}
+```
+
+### Update account
+
+Updates configuration fields on an existing account.
+
+```bash
+PUT /aq-api/accounts/{sysidAccount}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account to retrieve or update.
+</ParamField>
+
+### AccountData fields
+
+<ResponseField name="sysidAccount" type="integer" required>
+  The unique system identifier for the account.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The display name of the account.
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the account is currently active.
+</ResponseField>
+
+<ResponseField name="sysidAccountType" type="integer">
+  The numeric ID of the account type.
+</ResponseField>
+
+<ResponseField name="accountType" type="string">
+  The account classification. One of:
+
+  - `PUBLIC_PUBLISHER` — account is publicly visible and can publish resources
+  - `PRIVATE_BUSINESS` — account is private and restricted to internal users
+</ResponseField>
+
+<ResponseField name="allowICS" type="boolean">
+  Whether the account allows ICS calendar export for reservations.
+</ResponseField>
+
+<ResponseField name="sysidHomeForum" type="integer">
+  The system ID of the default forum (space) shown to users in this account.
+</ResponseField>
+
+---
+
+## Roles
+
+Roles define permission sets that can be assigned to users within the account.
+
+### List all roles
+
+```bash
+GET /aq-api/accounts/{sysidAccount}/roles
+```
+
+Returns all roles defined for the account.
+
+### Get a role
+
+```bash
+GET /aq-api/accounts/{sysidAccount}/roles/{sysidRole}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidRole" type="integer" required>
+  The system ID of the role to retrieve.
+</ParamField>
+
+---
+
+## Managers
+
+Managers are users with elevated administrative access within the account.
+
+### List managers
+
+```bash
+GET /aq-api/accounts/{sysidAccount}/managers
+```
+
+### Create a manager
+
+```bash
+POST /aq-api/accounts/{sysidAccount}/managers
+```
+
+### Update a manager
+
+```bash
+PUT /aq-api/accounts/{sysidAccount}/managers/{sysidManager}
+```
+
+### Delete a manager
+
+```bash
+DELETE /aq-api/accounts/{sysidAccount}/managers/{sysidManager}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidManager" type="integer" required>
+  The system ID of the manager record. Required for update and delete operations.
+</ParamField>
+
+---
+
+## Departments
+
+Departments let you group users under an organizational unit within the account.
+
+### Create a department
+
+```bash
+POST /aq-api/accounts/{sysidAccount}/departments
+```
+
+### Update a department
+
+```bash
+PUT /aq-api/accounts/{sysidAccount}/departments/{sysidDepartment}
+```
+
+### Delete a department
+
+```bash
+DELETE /aq-api/accounts/{sysidAccount}/departments/{sysidDepartment}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidDepartment" type="integer" required>
+  The system ID of the department. Required for update and delete operations.
+</ParamField>
+
+---
+
+## Business units
+
+Business units provide a secondary organizational hierarchy alongside departments.
+
+### Create a business unit
+
+```bash
+POST /aq-api/accounts/{sysidAccount}/businessunits
+```
+
+### Update a business unit
+
+```bash
+PUT /aq-api/accounts/{sysidAccount}/businessunits/{sysidBusinessUnit}
+```
+
+### Delete a business unit
+
+```bash
+DELETE /aq-api/accounts/{sysidAccount}/businessunits/{sysidBusinessUnit}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidBusinessUnit" type="integer" required>
+  The system ID of the business unit. Required for update and delete operations.
+</ParamField>
+
+---
+
+## Job titles
+
+Job titles are managed at the account level and can be assigned to individual users.
+
+### Create a title
+
+```bash
+POST /aq-api/accounts/{sysidAccount}/titles
+```
+
+### Update a title
+
+```bash
+PUT /aq-api/accounts/{sysidAccount}/titles/{sysidTitle}
+```
+
+### Delete a title
+
+```bash
+DELETE /aq-api/accounts/{sysidAccount}/titles/{sysidTitle}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidTitle" type="integer" required>
+  The system ID of the title. Required for update and delete operations.
+</ParamField>
+
+---
+
+## Display configuration
+
+### External meetings
+
+Control whether the account displays external calendar events alongside Reserve reservations.
+
+```bash
+GET /aq-api/accounts/{sysidAccount}/externalmeetings
+PUT /aq-api/accounts/{sysidAccount}/externalmeetings
+```
+
+### Display links
+
+Manage custom links shown in the account's navigation or UI panels.
+
+```bash
+GET /aq-api/accounts/{sysidAccount}/displaylinks
+PUT /aq-api/accounts/{sysidAccount}/displaylinks
+```
+
+### Account images
+
+Manage branding images associated with the account.
+
+```bash
+GET    /aq-api/accounts/{sysidAccount}/images
+POST   /aq-api/accounts/{sysidAccount}/images
+DELETE /aq-api/accounts/{sysidAccount}/images/{sysidImage}
+```
+
+<ParamField path="sysidAccount" type="integer" required>
+  The system ID of the account.
+</ParamField>
+
+<ParamField path="sysidImage" type="integer" required>
+  The system ID of the image to remove. Required for the delete operation.
+</ParamField>

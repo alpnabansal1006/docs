@@ -1,0 +1,260 @@
+---
+title: "Approval workflows — flows and approver groups API"
+description: "Configure approval workflows for reservation requests in AgilQuest Reserve, including approver groups, multi-step flows, and requestor group assignments."
+---
+
+Approval workflows in AgilQuest Reserve let you require sign-off before a reservation is confirmed. You build a workflow in three layers: first, create **approver groups** that contain the users who can approve requests. Then, assemble those groups into an **approval flow** with ordered steps. Finally, attach **requestor groups** to the flow so that when a member of those user groups submits a reservation, it automatically enters the approval queue.
+
+## Approver groups
+
+An approver group is a named collection of users. Each member (`sysidUser`) is stored as an `ApproverMember` entry inside the group. A single user can belong to multiple groups.
+
+### List all approver groups
+
+```http
+GET /aq-api/approvergroups
+Authorization: Bearer <token>
+```
+
+Returns an array of `ApprovalApproverGroup` objects for the authenticated account.
+
+### Create an approver group
+
+```http
+POST /aq-api/approvergroups
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+<ParamField body="name" type="string" required>
+  Display name for the approver group.
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The account this group belongs to.
+</ParamField>
+
+<ParamField body="groupMembers" type="object[]">
+  Array of members to add to the group at creation time. You can also add members later with an update call.
+
+  <Expandable title="groupMembers properties">
+    <ParamField body="sysidUser" type="integer" required>
+      The user ID of the approver to add.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Update an approver group
+
+```http
+POST /aq-api/approvergroups
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Include `sysidApproverGroup` in the request body to update an existing group. The full `groupMembers` array replaces the existing members.
+
+<ParamField body="sysidApproverGroup" type="integer" required>
+  ID of the approver group to update.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Updated display name.
+</ParamField>
+
+<ParamField body="groupMembers" type="object[]">
+  Replacement member list. Omitting a previous member removes them from the group.
+</ParamField>
+
+### Delete an approver group
+
+```http
+DELETE /aq-api/approvergroups
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Send `{ "sysidApproverGroup": <id> }` in the request body. You cannot delete a group that is currently referenced by an active approval flow.
+
+---
+
+## Approval flows
+
+An approval flow chains one or more approver groups into an ordered sequence. Each step in the flow references an approver group and has an `approveOrder` value that determines which group reviews the request first.
+
+### List all approval flows
+
+```http
+GET /aq-api/approvalflows
+Authorization: Bearer <token>
+```
+
+Returns an array of `ApprovalFlow` objects, each with their `approvalSteps` and `requestorGroups` arrays.
+
+### Create an approval flow
+
+```http
+POST /aq-api/approvalflows
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+<ParamField body="name" type="string" required>
+  Display name for the approval flow.
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The account this flow belongs to.
+</ParamField>
+
+<ParamField body="approvalSteps" type="object[]" required>
+  Ordered list of approval steps. Steps are processed in ascending `approveOrder` sequence — lower numbers are reviewed first.
+
+  <Expandable title="approvalSteps properties">
+    <ParamField body="approveOrder" type="integer" required>
+      Execution order for this step. Use `1` for the first reviewer, `2` for the second, and so on.
+    </ParamField>
+    <ParamField body="sysidApproverGroup" type="integer" required>
+      The approver group assigned to this step.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="requestorGroups" type="object[]">
+  User groups whose members trigger this flow when they make a reservation. If left empty, the flow must be triggered manually or by another mechanism.
+
+  <Expandable title="requestorGroups properties">
+    <ParamField body="sysidUserGroup" type="integer" required>
+      ID of the user group that triggers this approval flow.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Update an approval flow
+
+Send the same body as create, with `sysidApprovalFlow` included to target an existing flow.
+
+<ParamField body="sysidApprovalFlow" type="integer" required>
+  ID of the flow to update.
+</ParamField>
+
+### Delete an approval flow
+
+```http
+DELETE /aq-api/approvalflows
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Send `{ "sysidApprovalFlow": <id> }` in the request body.
+
+---
+
+## ApprovalApproverGroup schema
+
+<ResponseField name="sysidApproverGroup" type="integer">
+  Unique identifier for the approver group.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the group.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer">
+  Account the group belongs to.
+</ResponseField>
+
+<ResponseField name="groupMembers" type="object[]">
+  <Expandable title="groupMembers properties">
+    <ResponseField name="sysidApproverMember" type="integer">
+      Unique identifier for this membership record.
+    </ResponseField>
+    <ResponseField name="sysidUser" type="integer">
+      The user who is a member of this group.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## ApprovalFlow schema
+
+<ResponseField name="sysidApprovalFlow" type="integer">
+  Unique identifier for the approval flow.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the flow.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer">
+  Account the flow belongs to.
+</ResponseField>
+
+<ResponseField name="approvalSteps" type="object[]">
+  <Expandable title="approvalSteps properties">
+    <ResponseField name="sysidApprovalStep" type="integer">
+      Unique identifier for this step.
+    </ResponseField>
+    <ResponseField name="approveOrder" type="integer">
+      Position of this step in the sequence.
+    </ResponseField>
+    <ResponseField name="sysidApproverGroup" type="integer">
+      The approver group assigned to review at this step.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="requestorGroups" type="object[]">
+  <Expandable title="requestorGroups properties">
+    <ResponseField name="sysidFlowRequestorGroup" type="integer">
+      Unique identifier for this requestor group assignment.
+    </ResponseField>
+    <ResponseField name="sysidUserGroup" type="integer">
+      The user group whose members trigger this flow.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Example: create a group and a two-step flow
+
+The following example creates an approver group with two members, then creates an approval flow that routes through a manager group first and then through a facilities group.
+
+**Step 1 — create the approver group:**
+
+```json
+POST /aq-api/approvergroups
+
+{
+  "name": "Facilities Managers",
+  "sysidAccount": 1001,
+  "groupMembers": [
+    { "sysidUser": 4201 },
+    { "sysidUser": 4202 }
+  ]
+}
+```
+
+**Step 2 — create the two-step approval flow:**
+
+```json
+POST /aq-api/approvalflows
+
+{
+  "name": "Executive Suite Approval",
+  "sysidAccount": 1001,
+  "approvalSteps": [
+    { "approveOrder": 1, "sysidApproverGroup": 501 },
+    { "approveOrder": 2, "sysidApproverGroup": 502 }
+  ],
+  "requestorGroups": [
+    { "sysidUserGroup": 301 }
+  ]
+}
+```
+
+In this example, when a user in user group `301` submits a reservation, it is sent first to approver group `501`. Only after that group approves does it advance to approver group `502`.
+
+<Note>
+  The `approveOrder` values do not need to be consecutive integers, but they must be unique within a flow. A lower number is always processed before a higher one.
+</Note>

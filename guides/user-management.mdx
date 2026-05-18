@@ -1,0 +1,306 @@
+---
+title: "Managing users, groups, and roles in AgilQuest Reserve"
+description: "Learn how to create users, send invitations, query with filters, organize users into groups, and configure roles, permissions, and departments in Reserve."
+---
+
+Users in AgilQuest Reserve represent the people who make reservations, manage spaces, and administer the system. This guide covers how to create users directly or via invitation, search and filter users with the [user views endpoint](/api-reference/users/views), organize users into groups, and configure roles and permissions through the [account management API](/api-reference/accounts/manage).
+
+## Creating a user
+
+Use `POST /aq-api/users` to create a new user record directly. You must provide the user's account association, login credentials, and profile information.
+
+<Steps>
+  <Step title="Create the user record">
+    Send a `POST` request to the users endpoint with the required profile fields.
+
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/users
+
+    {
+      "account": "yourorg",
+      "username": "alopez",
+      "email": "alopez@example.com",
+      "firstName": "Ana",
+      "lastName": "Lopez",
+      "sysidForum": 10,
+      "active": true,
+      "sysidDepartment": 7,
+      "sysidManager": 1042,
+      "privateProfile": false
+    }
+    ```
+
+    ```json Response
+    {
+      "sysidUser": 1087,
+      "account": "yourorg",
+      "username": "alopez",
+      "email": "alopez@example.com",
+      "firstName": "Ana",
+      "lastName": "Lopez",
+      "sysidForum": 10,
+      "active": true,
+      "sysidDepartment": 7,
+      "sysidManager": 1042,
+      "privateProfile": false
+    }
+    ```
+
+    </CodeGroup>
+
+    <Note>`sysidManager` links the new user to their manager's user record. `sysidDepartment` associates them with an organizational department. Both fields are optional but recommended for approval workflow routing and reporting.</Note>
+  </Step>
+
+  <Step title="Set an initial password (optional)">
+    If you are provisioning users directly rather than via invitation, you can set an initial password at creation time or send a password reset prompt through your identity provider integration.
+  </Step>
+</Steps>
+
+## Inviting users via email
+
+To onboard users through a self-service flow, send an invitation via `POST /aq-api/users/invite`. The invitation includes a magic link the recipient uses to complete their profile setup.
+
+<CodeGroup>
+
+```json Request
+POST /aq-api/users/invite
+
+{
+  "email": "bchen@example.com",
+  "account": "yourorg",
+  "sysidForum": 10,
+  "link": "https://reserve.example.com/accept-invite?token=abc123xyz",
+  "privateProfile": false,
+  "sysidDepartment": 12,
+  "sysidManager": 1042
+}
+```
+
+```json Response
+{
+  "invitationSent": true,
+  "email": "bchen@example.com",
+  "invitationToken": "abc123xyz",
+  "expiresAt": {
+    "year": 2026,
+    "month": 5,
+    "dayOfMonth": 22,
+    "hour": 9,
+    "minute": 0,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  }
+}
+```
+
+</CodeGroup>
+
+The `link` field should be the full URL of your Reserve deployment's invitation acceptance page, with the invitation token appended. When the user follows the link, they complete their profile and the `sysidUser` record is activated.
+
+<Tip>Set `privateProfile: true` if the user's profile should not be visible to other users in the directory. This is useful for service accounts or sensitive roles.</Tip>
+
+## Querying users with the views endpoint
+
+Use the [user views endpoint](/api-reference/users/views) to search and filter users using structured criteria. This is more powerful than a simple list — you can filter by name, account, active status, forum, or any combination.
+
+<CodeGroup>
+
+```json Request
+POST /aq-api/user-views/search
+
+{
+  "criteria": {
+    "nameSearch": "lopez",
+    "account": "yourorg",
+    "activeOnly": true,
+    "sysidForum": 10,
+    "sysidDepartment": 7
+  },
+  "startRow": 0,
+  "maxRows": 20
+}
+```
+
+```json Response
+{
+  "users": [
+    {
+      "sysidUser": 1087,
+      "username": "alopez",
+      "email": "alopez@example.com",
+      "firstName": "Ana",
+      "lastName": "Lopez",
+      "sysidForum": 10,
+      "active": true,
+      "sysidDepartment": 7,
+      "sysidManager": 1042,
+      "privateProfile": false
+    }
+  ],
+  "hasAdditional": false
+}
+```
+
+</CodeGroup>
+
+The `nameSearch` field performs a partial match against `firstName`, `lastName`, and `username`. You can combine it with `account`, `activeOnly`, `sysidForum`, or `sysidDepartment` to narrow results.
+
+<Note>Results are paginated. If `hasAdditional` is `true`, pass `nextStartRow` as the `startRow` value in your next request to fetch the following page.</Note>
+
+## User groups
+
+User groups let you organize users for bulk operations, approval workflows, and access control. Use the user group endpoints to create groups and manage membership.
+
+### Creating a user group
+
+```json
+POST /aq-api/user-groups
+
+{
+  "name": "Chicago Facilities Team",
+  "account": "yourorg",
+  "sysidForum": 10,
+  "description": "Facilities staff who manage Tower A and Tower B",
+  "active": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidUserGroup": 55,
+  "name": "Chicago Facilities Team",
+  "account": "yourorg",
+  "sysidForum": 10,
+  "description": "Facilities staff who manage Tower A and Tower B",
+  "active": true,
+  "members": []
+}
+```
+
+### Adding members to a group
+
+```json
+POST /aq-api/user-groups/55/members
+
+{
+  "sysidUserGroup": 55,
+  "memberUserIds": [1042, 1087, 1093]
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidUserGroup": 55,
+  "members": [
+    { "sysidUser": 1042, "username": "jsmith" },
+    { "sysidUser": 1087, "username": "alopez" },
+    { "sysidUser": 1093, "username": "mwilliams" }
+  ]
+}
+```
+
+<Tip>User groups are also used as requestor groups in approval flows. If you plan to use a group to trigger approval workflows, create it here first, then reference it in your `ApprovalFlow` configuration. See the [Approvals guide](/guides/approvals).</Tip>
+
+## Roles and permissions
+
+Roles control what actions a user can perform within the system. Use the [account management API](/api-reference/accounts/manage) to retrieve available roles and assign them to users.
+
+### Listing available roles
+
+```json
+GET /aq-api/account/roles
+```
+
+**Response:**
+
+```json
+{
+  "roles": [
+    { "sysidRole": 1, "roleName": "ADMIN", "description": "Full system administration" },
+    { "sysidRole": 2, "roleName": "FACILITIES_MANAGER", "description": "Manage resources and reservations" },
+    { "sysidRole": 3, "roleName": "STANDARD_USER", "description": "Make and manage own reservations" },
+    { "sysidRole": 4, "roleName": "READ_ONLY", "description": "View reservations and resources" }
+  ]
+}
+```
+
+### Assigning a role to a user
+
+```json
+POST /aq-api/account/auth-rules
+
+{
+  "sysidUser": 1087,
+  "sysidRole": 2,
+  "sysidForum": 10
+}
+```
+
+<Warning>Assigning the `ADMIN` role grants full system access including the ability to delete resources, modify approval flows, and manage other administrators. Limit admin role assignments to the minimum number of users necessary.</Warning>
+
+### Auth rules
+
+Auth rules let you grant scoped permissions to users beyond their base role — for example, allowing a standard user to manage reservations for a specific forum only. Pass `sysidForum` to scope the rule to a location.
+
+```json
+POST /aq-api/account/auth-rules
+
+{
+  "sysidUser": 1087,
+  "sysidRole": 2,
+  "sysidForum": 10,
+  "scopedToForum": true
+}
+```
+
+## Managers and departments
+
+Associating users with managers and departments enables reporting hierarchies and is used by some approval workflows to route requests.
+
+### Creating a department
+
+```json
+POST /aq-api/departments
+
+{
+  "name": "Engineering",
+  "account": "yourorg",
+  "active": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidDepartment": 12,
+  "name": "Engineering",
+  "account": "yourorg",
+  "active": true
+}
+```
+
+### Updating a user's manager and department
+
+```json
+PUT /aq-api/users/1087
+
+{
+  "sysidUser": 1087,
+  "sysidDepartment": 12,
+  "sysidManager": 1042
+}
+```
+
+<Note>When a manager is set, approval workflows configured to route to a requestor's manager will automatically use the `sysidManager` relationship to identify the correct approver.</Note>
+
+## Related guides
+
+- [Approvals](/guides/approvals) — Use user groups as requestor groups in approval flow configuration.
+- [Making a reservation](/guides/making-a-reservation) — Users created here are the `sysidUser` requestors in reservation requests.

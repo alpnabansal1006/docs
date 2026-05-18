@@ -1,0 +1,182 @@
+---
+title: "Resource views — search and filter resources by criteria"
+description: "Use the resource views endpoint to search and filter bookable resources by name, forum, group, and active status, with built-in pagination support."
+---
+
+The resource views endpoint gives you a flexible, criteria-driven way to search for resources. Rather than listing all resources and filtering client-side, you POST a `ResourceViewCriteria` object to specify exactly which resources you want — by account, forum, name pattern, active status, or group membership. Results are paginated so you can fetch large catalogs incrementally.
+
+## Query resource views
+
+```
+POST /aq-api/resourceviews
+```
+
+Send a `ResourceViewCriteria` object in the request body. All criteria fields are optional; omit any field you do not want to filter on.
+
+### Request body
+
+<ParamField body="sysidAccount" type="integer">
+  Return only resources belonging to this account.
+</ParamField>
+
+<ParamField body="sysidForums" type="integer[]">
+  Return only resources located in one of these forum IDs. Use the [Locations API](/api-reference/resources/locations) to look up forum IDs.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Filter resources by name. Use `nameSearchType` to control how the match is applied.
+</ParamField>
+
+<ParamField body="nameSearchType" type="string">
+  How to apply the `name` filter. One of:
+  - `BeginsWith` — names that start with the given string
+  - `Contains` — names that include the given string anywhere
+  - `Equals` — names that exactly match the given string
+</ParamField>
+
+<ParamField body="activeOnly" type="boolean">
+  When `true`, return only resources with `active` set to `true`. Recommended for booking interfaces so that unavailable resources are excluded.
+</ParamField>
+
+<ParamField body="sysidResourceGroups" type="integer[]">
+  Return only resources that belong to one of these resource group IDs. Use the [resource groups API](/api-reference/resources/groups) to manage groups.
+</ParamField>
+
+<ParamField body="startRow" type="integer" default="0">
+  Zero-based index of the first record to return. Omit or set to `0` to start from the beginning.
+</ParamField>
+
+<ParamField body="maxRows" type="integer">
+  Maximum number of resources to return in a single response. Set this to a reasonable page size, for example `25` or `50`.
+</ParamField>
+
+### Response
+
+The response wraps results in a `ResourceViewWrapper` with pagination metadata.
+
+<ResponseField name="views" type="object[]">
+  Array of matching resources.
+
+  <Expandable title="ResourceView fields">
+    <ResponseField name="sysidResource" type="integer" required>
+      Integer ID of the resource.
+    </ResponseField>
+    <ResponseField name="name" type="string" required>
+      Display name of the resource.
+    </ResponseField>
+    <ResponseField name="sysidForum" type="integer" required>
+      ID of the forum (location) the resource belongs to.
+    </ResponseField>
+    <ResponseField name="sysidAccount" type="integer" required>
+      ID of the owning account.
+    </ResponseField>
+    <ResponseField name="active" type="boolean">
+      Whether the resource is currently available for booking.
+    </ResponseField>
+    <ResponseField name="capacity" type="integer">
+      Maximum number of occupants.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="hasAdditional" type="boolean" required>
+  `true` if more records exist beyond the current page. When `true`, repeat the request with `startRow` set to `nextStartRow` to fetch the next page.
+</ResponseField>
+
+<ResponseField name="nextStartRow" type="integer">
+  Pass this value as `startRow` in your next request to retrieve the following page. Only present when `hasAdditional` is `true`.
+</ResponseField>
+
+## Example — filtered search
+
+Search for active rooms on a specific floor that have "Conference" in their name:
+
+```bash cURL
+curl --request POST \
+  --url '/aq-api/resourceviews' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "sysidAccount": 101,
+    "sysidForums": [2010],
+    "name": "Conference",
+    "nameSearchType": "Contains",
+    "activeOnly": true,
+    "startRow": 0,
+    "maxRows": 25
+  }'
+```
+
+**Response**
+
+```json
+{
+  "views": [
+    {
+      "sysidResource": 3001,
+      "name": "Conference Room A",
+      "sysidForum": 2010,
+      "sysidAccount": 101,
+      "active": true,
+      "capacity": 12
+    },
+    {
+      "sysidResource": 3003,
+      "name": "Conference Room B",
+      "sysidForum": 2010,
+      "sysidAccount": 101,
+      "active": true,
+      "capacity": 8
+    }
+  ],
+  "hasAdditional": false
+}
+```
+
+## Pagination example
+
+When `hasAdditional` is `true`, use `nextStartRow` to fetch the next page with the same criteria.
+
+**First request**
+
+```json
+{
+  "sysidAccount": 101,
+  "activeOnly": true,
+  "startRow": 0,
+  "maxRows": 25
+}
+```
+
+**First response (partial)**
+
+```json
+{
+  "views": [ ... ],
+  "hasAdditional": true,
+  "nextStartRow": 25
+}
+```
+
+**Second request — fetch the next page**
+
+```json
+{
+  "sysidAccount": 101,
+  "activeOnly": true,
+  "startRow": 25,
+  "maxRows": 25
+}
+```
+
+Repeat until `hasAdditional` is `false`.
+
+<Tip>
+When building a room-picker UI, combine `sysidResourceGroups` with `activeOnly: true` to scope the results to a specific floor or department. This avoids loading your entire resource catalog and speeds up the initial render.
+</Tip>
+
+## Related pages
+
+- [Resource groups](/api-reference/resources/groups) — create and manage groups to use with `sysidResourceGroups`
+- [Locations](/api-reference/resources/locations) — look up `sysidForums` values
+- [List resources](/api-reference/resources/list) — manage individual resources

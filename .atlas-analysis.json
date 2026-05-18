@@ -1,0 +1,127 @@
+{
+  "projectType": "api-service",
+  "projectName": "AgilQuest Reserve",
+  "projectDescription": "A REST API platform for managing workspace reservations, resources, and users across office locations and forums.",
+  "theme": "luma",
+  "primaryColor": "#2563EB",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E3A8A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "authentication",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/accounts-forums",
+              "concepts/resources",
+              "concepts/reservations",
+              "concepts/users"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/making-a-reservation",
+              "guides/managing-resources",
+              "guides/user-management",
+              "guides/approvals",
+              "guides/analytics"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Reservations",
+            "pages": [
+              "api-reference/reservations/create",
+              "api-reference/reservations/retrieve",
+              "api-reference/reservations/update",
+              "api-reference/reservations/views",
+              "api-reference/reservations/availability"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "api-reference/resources/list",
+              "api-reference/resources/groups",
+              "api-reference/resources/views",
+              "api-reference/resources/locations"
+            ]
+          },
+          {
+            "group": "Users & Accounts",
+            "pages": [
+              "api-reference/users/manage",
+              "api-reference/users/views",
+              "api-reference/accounts/manage",
+              "api-reference/accounts/applications"
+            ]
+          },
+          {
+            "group": "Supporting Services",
+            "pages": [
+              "api-reference/approvals",
+              "api-reference/charge-codes",
+              "api-reference/visitors",
+              "api-reference/analytics",
+              "api-reference/locale"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Workspace and meeting room reservations",
+    "Resource availability queries",
+    "Multi-forum (location/office) support",
+    "User and account management",
+    "Approval workflows for reservations",
+    "Analytics and reporting gateway",
+    "Visitor management",
+    "Charge code tracking",
+    "External meeting type integrations",
+    "JWT-based application authentication"
+  ],
+  "publicApiSurface": [
+    "POST /aq-api/reservations — create a reservation",
+    "GET /aq-api/reservations/{id} — retrieve a reservation",
+    "PUT /aq-api/reservations/{id} — update a reservation",
+    "POST /aq-api/reservationviews — query reservation views",
+    "POST /aq-api/availability — check resource availability",
+    "GET /aq-api/resources — list resources",
+    "POST /aq-api/resourceviews — query resource views",
+    "GET /aq-api/resourcegroups — list resource groups",
+    "GET /aq-api/locations — list locations",
+    "GET /aq-api/users — list users",
+    "POST /aq-api/userviews — query user views",
+    "GET /aq-api/accounts — list accounts",
+    "POST /aq-api/approvals — manage approval flows",
+    "GET /aq-api/chargecodes — list charge codes",
+    "POST /aq-api/visitors — manage visitors",
+    "GET /aq-api/analytics/token — get analytics token",
+    "GET /aq-api/locale — get locale/timezone info",
+    "GET /aq-api/system — system info and version"
+  ]
+}

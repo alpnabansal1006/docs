@@ -1,0 +1,61 @@
+---
+title: "AgilQuest Reserve: workspace reservation REST API docs"
+description: "AgilQuest Reserve is a REST API for workspace reservations and resource management. Build room booking, desk assignments, and office space integrations."
+---
+
+AgilQuest Reserve gives you a complete REST API to create, manage, and track workspace reservations across your organization's locations. Whether you're building a room-booking app, an employee self-service portal, or integrating with your calendar system, the Reserve API provides everything you need.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Make your first API call in minutes — authenticate and create a reservation.
+  </Card>
+  <Card title="Authentication" icon="key" href="/authentication">
+    Learn how to authenticate using application credentials and JWT tokens.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore the full API — endpoints, parameters, and example responses.
+  </Card>
+  <Card title="Core Concepts" icon="book" href="/concepts/accounts-forums">
+    Understand accounts, forums, resources, and how reservations work.
+  </Card>
+</CardGroup>
+
+## Get started in 4 steps
+
+<Steps>
+  <Step title="Obtain your credentials">
+    Contact your AgilQuest administrator to get your application login and password, or request a JWT token for your integration.
+  </Step>
+  <Step title="Authenticate">
+    Exchange your credentials for a session token. Pass the token in the `Authorization` header on every subsequent request.
+  </Step>
+  <Step title="Find available resources">
+    Query the Availability API to find open desks, rooms, or other assets at the times you need.
+  </Step>
+  <Step title="Create a reservation">
+    POST a reservation request with your chosen resource, user, and time slot. Receive a confirmation with your reservation ID.
+  </Step>
+</Steps>
+
+## What you can build
+
+<CardGroup cols={2}>
+  <Card title="Room & Desk Booking" icon="building" href="/guides/making-a-reservation">
+    Enable employees to book meeting rooms and hot desks through any interface.
+  </Card>
+  <Card title="Resource Management" icon="chair-office" href="/guides/managing-resources">
+    Create and update resources, assign attributes, and control availability.
+  </Card>
+  <Card title="User Management" icon="users" href="/guides/user-management">
+    Add, update, and remove users; manage groups and roles.
+  </Card>
+  <Card title="Approval Workflows" icon="circle-check" href="/guides/approvals">
+    Configure multi-step approval flows for reservation requests.
+  </Card>
+  <Card title="Analytics" icon="chart-bar" href="/guides/analytics">
+    Access utilization reports and occupancy data through the analytics gateway.
+  </Card>
+  <Card title="Visitor Management" icon="id-badge" href="/api-reference/visitors">
+    Register and track visitor arrivals and actions.
+  </Card>
+</CardGroup>

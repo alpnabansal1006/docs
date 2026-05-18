@@ -1,0 +1,141 @@
+---
+title: "AgilQuest Reserve REST API reference — version 2.0"
+description: "Complete reference for the Reserve REST API v2.0 — base URL, authentication, content type, pagination, date formats, and available service groups."
+---
+
+The Reserve REST API gives you programmatic access to workspace reservations, resources, users, and supporting services. All functionality is available over HTTP using JSON.
+
+## Base URL
+
+All API endpoints are relative to the base path:
+
+```
+/aq-api/
+```
+
+For example, to list resources: `GET /aq-api/resources`
+
+Your AgilQuest instance will prefix this path with its own hostname, for example `https://your-instance.agilquest.com/aq-api/`.
+
+## API version
+
+This reference covers **version 2.0** of the Reserve REST API. The API follows OpenAPI 3.0.3.
+
+## Authentication
+
+Every request must include a valid session token or JWT token in the `Authorization` header:
+
+```
+Authorization: Bearer <your-token>
+```
+
+To obtain a session token, POST your application credentials to `/aq-api/login`. If your application is configured for JWT, you can pass a JWT token directly without going through the login flow.
+
+See [Authentication](/authentication) for the full login flow and code examples.
+
+## Content type
+
+All requests and responses use JSON. Include the following header on every request that sends a body:
+
+```
+Content-Type: application/json
+```
+
+## Pagination
+
+List operations that return many records accept pagination parameters in the POST request body under a `criteria` object.
+
+**Request parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `startRow` | integer | Zero-based index of the first record to return. Omit or set to `0` to start from the beginning. |
+| `maxRows` | integer | Maximum number of records to return in a single response. |
+
+**Response fields**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `hasAdditional` | boolean | `true` if more records exist beyond the current page. |
+| `nextStartRow` | integer | Pass this value as `startRow` in the next request to retrieve the following page. |
+
+**Example paginated request**
+
+```json
+{
+  "criteria": {
+    "startRow": 0,
+    "maxRows": 25
+  }
+}
+```
+
+When `hasAdditional` is `true` in the response, repeat the request with `startRow` set to `nextStartRow` until `hasAdditional` is `false`.
+
+## AqDate format
+
+Dates and times in the Reserve API use the `AqDate` object format rather than ISO 8601 strings. All time fields — start times, end times, and date-only values — use this structure.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `year` | integer | Four-digit year, for example `2026`. |
+| `month` | integer | Month of the year, `1` (January) through `12` (December). |
+| `dayOfMonth` | integer | Day of the month, `1` through `31`. |
+| `hour` | integer | Hour in 24-hour format, `0` through `23`. Omit or set to `0` for date-only values. |
+| `minute` | integer | Minute, `0` through `59`. Omit or set to `0` for date-only values. |
+| `tzIdValue` | string | IANA time zone identifier, for example `"America/New_York"` or `"UTC"`. |
+| `noEndDate` | boolean | When `true`, the event or validity period has no defined end date. Applies to end-date fields only. |
+
+**Example AqDate**
+
+```json
+{
+  "year": 2026,
+  "month": 6,
+  "dayOfMonth": 15,
+  "hour": 9,
+  "minute": 30,
+  "tzIdValue": "America/Chicago"
+}
+```
+
+<Note>
+Always provide `tzIdValue` when supplying a time. Omitting it may cause the server to interpret the time in an unexpected zone.
+</Note>
+
+## IDs
+
+Resource identifiers in the Reserve API are **integers** prefixed with `sysid` in parameter and field names. For example:
+
+- `sysidAccount` — the integer ID of an account
+- `sysidResource` — the integer ID of a resource
+- `sysidReservation` — the integer ID of a reservation
+
+IDs are assigned by the server and returned in POST and GET responses.
+
+## Rate limiting
+
+Rate limit thresholds are not fixed in the API specification and depend on your AgilQuest deployment configuration. Contact your administrator to understand the limits in place for your environment.
+
+## API sections
+
+<CardGroup cols={2}>
+  <Card title="Reservations" icon="calendar" href="/api-reference/reservations/create">
+    Create, retrieve, update, and cancel reservations. Query availability and manage reservation views.
+  </Card>
+  <Card title="Resources" icon="chair-office" href="/api-reference/resources/list">
+    List and manage bookable resources, resource groups, views, and locations.
+  </Card>
+  <Card title="Users & Accounts" icon="users" href="/api-reference/users/manage">
+    Create and update users, query user views, manage accounts and registered applications.
+  </Card>
+  <Card title="Supporting Services" icon="wrench" href="/api-reference/approvals">
+    Approval workflows, charge codes, visitor management, analytics, and locale configuration.
+  </Card>
+</CardGroup>
+
+## Related pages
+
+- [Authentication](/authentication) — how to log in and pass tokens
+- [Error codes](/api-reference/errors) — HTTP status codes and error response structure
+- [Core concepts](/concepts/accounts-forums) — accounts, forums, resources, and reservations explained

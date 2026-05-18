@@ -1,0 +1,163 @@
+---
+title: "Accessing workspace analytics and utilization reports"
+description: "Learn how to obtain an analytics token from AgilQuest Reserve and use it to access workspace utilization reports and occupancy data in the analytics system."
+---
+
+The AgilQuest Reserve API provides access to workspace utilization and occupancy analytics through the analytics gateway endpoints. Rather than embedding analytics directly in the Reserve API, the gateway issues a short-lived analytics token that you exchange with an external analytics system to query reports such as room utilization rates, peak occupancy periods, desk usage trends, and reservation no-show rates.
+
+<Note>Analytics tokens are separate from your Reserve session token. Your session token authenticates you with the Reserve API; an analytics token authenticates you with the external analytics system. You must obtain an analytics token before making any analytics queries.</Note>
+
+## What the analytics gateway provides
+
+The analytics gateway acts as a secure bridge between the Reserve API and your analytics platform. Once you have a token, you can use it to access:
+
+- **Utilization reports** — How often resources are booked relative to their available hours.
+- **Occupancy reports** — Actual occupancy versus reserved capacity, often sourced from sensor data.
+- **Forum-level summaries** — Aggregated usage metrics across all resources in a location.
+- **Trend analysis** — Historical booking patterns over configurable time windows.
+
+The specific report types available depend on your analytics system integration and license.
+
+## Getting an analytics token
+
+Use a `GET` request to the analytics token endpoint. This is an authenticated call — you must include your Reserve session token in the `Authorization` header. The response contains a short-lived analytics token and the base URL of the analytics system.
+
+<Steps>
+  <Step title="Request an analytics token">
+    <CodeGroup>
+
+    ```json Request
+    GET /aq-api/analytics/token
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    ```
+
+    ```json Response
+    {
+      "analyticsToken": "aqat_7fK2mNpXvYzR9wLqTsJ3...",
+      "analyticsBaseUrl": "https://analytics.agilquest.com/v2",
+      "expiresAt": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 10,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "account": "yourorg",
+      "sysidUser": 1042
+    }
+    ```
+
+    </CodeGroup>
+
+    Store both `analyticsToken` and `analyticsBaseUrl`. You will use these together to call the external analytics system.
+  </Step>
+
+  <Step title="Use the token with the analytics system">
+    Pass the `analyticsToken` as a Bearer token in requests to the `analyticsBaseUrl`. The exact endpoints available depend on your analytics integration, but the authorization pattern is consistent.
+
+    ```http
+    GET https://analytics.agilquest.com/v2/reports/utilization
+    Authorization: Bearer aqat_7fK2mNpXvYzR9wLqTsJ3...
+    ```
+
+    <Tip>The `analyticsBaseUrl` is returned dynamically by the gateway. Do not hardcode it in your application — always read it from the token response to ensure you use the correct environment endpoint.</Tip>
+  </Step>
+</Steps>
+
+## Refreshing tokens
+
+Analytics tokens are short-lived. When your token expires, call the `getNewAnalyticsToken` endpoint to obtain a fresh one without re-authenticating your Reserve session.
+
+<CodeGroup>
+
+```json Request
+POST /aq-api/analytics/token/refresh
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+{
+  "account": "yourorg",
+  "sysidUser": 1042
+}
+```
+
+```json Response
+{
+  "analyticsToken": "aqat_9bP4nQrWxZkV1cMuHyF8...",
+  "analyticsBaseUrl": "https://analytics.agilquest.com/v2",
+  "expiresAt": {
+    "year": 2026,
+    "month": 5,
+    "dayOfMonth": 15,
+    "hour": 11,
+    "minute": 0,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  },
+  "account": "yourorg",
+  "sysidUser": 1042
+}
+```
+
+</CodeGroup>
+
+<Warning>Your Reserve session token and your analytics token expire independently. If your Reserve session token expires, you must re-authenticate with your credentials to get a new session token before you can refresh your analytics token.</Warning>
+
+## Token expiry and best practices
+
+<AccordionGroup>
+  <Accordion title="Check expiry before each analytics request">
+    Compare the current time against `expiresAt` in the token response before making analytics calls. If the token is within a few minutes of expiry, refresh it proactively rather than waiting for a `401` response from the analytics system.
+  </Accordion>
+
+  <Accordion title="Do not cache tokens across users">
+    Each analytics token is scoped to a specific `sysidUser`. Never share or reuse a token issued for one user's session with another user's requests. Request a new token for each user context.
+  </Accordion>
+
+  <Accordion title="Handle 401 responses from the analytics system">
+    If the analytics system returns a `401 Unauthorized` response, your token has likely expired. Refresh it using the `getNewAnalyticsToken` endpoint and retry the failed request once.
+  </Accordion>
+</AccordionGroup>
+
+## Example: querying a utilization report
+
+Once you have a valid analytics token, you can call the analytics system directly. The following example illustrates a typical utilization query — the exact request shape depends on your analytics integration.
+
+```http
+GET https://analytics.agilquest.com/v2/reports/utilization?sysidForum=10&startDate=2026-05-01&endDate=2026-05-31
+Authorization: Bearer aqat_7fK2mNpXvYzR9wLqTsJ3...
+```
+
+**Example response from the analytics system:**
+
+```json
+{
+  "report": "utilization",
+  "sysidForum": 10,
+  "period": {
+    "startDate": "2026-05-01",
+    "endDate": "2026-05-31"
+  },
+  "summary": {
+    "totalResources": 42,
+    "avgUtilizationPct": 61.4,
+    "peakHour": "10:00",
+    "peakDay": "Tuesday"
+  },
+  "byResource": [
+    {
+      "sysidResource": 305,
+      "name": "Lakeview Conference Room",
+      "utilizationPct": 74.2,
+      "totalBookedHours": 89.1,
+      "totalAvailableHours": 120.0
+    }
+  ]
+}
+```
+
+## Related guides
+
+- [Making a reservation](/guides/making-a-reservation) — Reservations are the source data behind utilization analytics.
+- [Managing resources](/guides/managing-resources) — Resource IDs referenced in analytics reports map to records returned by the resources API.

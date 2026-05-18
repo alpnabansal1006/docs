@@ -1,0 +1,110 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "AgilQuest Reserve",
+  "theme": "luma",
+  "colors": {
+    "primary": "#2563EB",
+    "light": "#EFF6FF",
+    "dark": "#1E3A8A"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/agilquest"
+    }
+  },
+  "navigation": {
+    "products": [
+      {
+        "product": "Reserve",
+        "tabs": [
+          {
+            "tab": "Documentation",
+            "groups": [
+              {
+                "group": "Get Started",
+                "pages": [
+                  "introduction",
+                  "authentication",
+                  "quickstart"
+                ]
+              },
+              {
+                "group": "Core Concepts",
+                "pages": [
+                  "concepts/accounts-forums",
+                  "concepts/resources",
+                  "concepts/reservations",
+                  "concepts/users"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "guides/making-a-reservation",
+                  "guides/managing-resources",
+                  "guides/user-management",
+                  "guides/approvals",
+                  "guides/analytics"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "API Reference",
+            "groups": [
+              {
+                "group": "Overview",
+                "pages": [
+                  "api-reference/overview",
+                  "api-reference/errors"
+                ]
+              },
+              {
+                "group": "Reservations",
+                "pages": [
+                  "api-reference/reservations/create",
+                  "api-reference/reservations/retrieve",
+                  "api-reference/reservations/update",
+                  "api-reference/reservations/views",
+                  "api-reference/reservations/availability"
+                ]
+              },
+              {
+                "group": "Resources",
+                "pages": [
+                  "api-reference/resources/list",
+                  "api-reference/resources/groups",
+                  "api-reference/resources/views",
+                  "api-reference/resources/locations"
+                ]
+              },
+              {
+                "group": "Users & Accounts",
+                "pages": [
+                  "api-reference/users/manage",
+                  "api-reference/users/views",
+                  "api-reference/accounts/manage",
+                  "api-reference/accounts/applications"
+                ]
+              },
+              {
+                "group": "Supporting Services",
+                "pages": [
+                  "api-reference/approvals",
+                  "api-reference/charge-codes",
+                  "api-reference/visitors",
+                  "api-reference/analytics",
+                  "api-reference/locale"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "product": "Lease"
+      }
+    ]
+  }
+}

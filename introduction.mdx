@@ -1,0 +1,63 @@
+---
+title: "AgilQuest Reserve: workspace reservation REST API overview"
+description: "AgilQuest Reserve is a REST API platform for workspace reservations, resource management, and user administration across office locations and forums."
+---
+
+AgilQuest Reserve is a comprehensive REST API that enables your applications to create and manage workspace reservations, discover available resources, and administer users across one or more office locations — called "forums" in Reserve terminology.
+
+## What is AgilQuest Reserve?
+
+Reserve is built around a few core ideas:
+
+- **Forums** are your locations or offices. Each forum contains resources that can be reserved.
+- **Resources** are the bookable assets — meeting rooms, hot desks, collaborative spaces, and more.
+- **Reservations** are time-bounded bookings that link a user to a resource.
+- **Accounts** are the organizations that own and manage forums and resources.
+
+The API base URL is `/aq-api/`. All requests and responses use JSON.
+
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="Reservations" icon="calendar" href="/api-reference/reservations/create">
+    Create, update, cancel, and query workspace reservations programmatically.
+  </Card>
+  <Card title="Availability" icon="clock" href="/api-reference/reservations/availability">
+    Check real-time availability of resources before making a booking.
+  </Card>
+  <Card title="Resource Discovery" icon="magnifying-glass" href="/api-reference/resources/list">
+    List and filter all bookable assets — rooms, desks, and other spaces.
+  </Card>
+  <Card title="User Management" icon="user" href="/api-reference/users/manage">
+    Create users, manage groups, assign roles, and control access.
+  </Card>
+  <Card title="Approvals" icon="circle-check" href="/api-reference/approvals">
+    Configure approval workflows to control who can book what.
+  </Card>
+  <Card title="Analytics" icon="chart-bar" href="/api-reference/analytics">
+    Access workspace utilization and occupancy analytics.
+  </Card>
+</CardGroup>
+
+## API conventions
+
+**Base URL**: All endpoints are served under `/aq-api/`. For example, to list reservations you call `GET /aq-api/reservations`.
+
+**Content type**: All request bodies must be sent as `application/json`. Responses are also JSON.
+
+**Pagination**: List endpoints that return large datasets support `startRow` and `maxRows` parameters in request bodies. Responses include `hasAdditional` and `nextStartRow` fields to page through results.
+
+**IDs**: The API uses integer system IDs (prefixed with `sysid`) to identify records, e.g. `sysidReservation`, `sysidResource`, `sysidUser`.
+
+**Dates**: All dates use an `AqDate` object with fields: `year`, `month`, `dayOfMonth`, `hour`, `minute`, `tzIdValue` (timezone), and `noEndDate` (boolean for open-ended times).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/authentication">
+    Set up credentials and get your first session token.
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Make your first reservation in under 5 minutes.
+  </Card>
+</CardGroup>

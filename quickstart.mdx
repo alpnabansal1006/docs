@@ -1,0 +1,130 @@
+---
+title: "Get started: your first AgilQuest Reserve API call"
+description: "Learn how to authenticate, find available resources, and create your first workspace reservation with AgilQuest Reserve in under 10 minutes."
+---
+
+This guide walks you through the Reserve API from your first authenticated request to creating a confirmed reservation. By the end, you'll know how to check availability and book a workspace.
+
+<Note>
+You need an application login, password, and a valid `sysidAccount` (account ID) from your AgilQuest administrator before starting.
+</Note>
+
+<Steps>
+  <Step title="Authenticate and get a session token">
+    Exchange your application credentials for a session token. You'll use this token in the `Authorization` header for all requests.
+
+    ```bash
+    curl -X POST https://your-instance.agilquest.com/aq-api/login \
+      -H "Content-Type: application/json" \
+      -d '{
+        "login": "your-app-login",
+        "password": "your-app-password"
+      }'
+    ```
+
+    Save the `token` from the response. Replace `<TOKEN>` in all examples below.
+  </Step>
+
+  <Step title="Find a forum (location)">
+    Retrieve the list of forums (office locations) available to your account.
+
+    ```bash
+    curl -X GET https://your-instance.agilquest.com/aq-api/forums \
+      -H "Authorization: Bearer <TOKEN>" \
+      -H "Content-Type: application/json"
+    ```
+
+    Note the `sysidForum` value for the location you want to search.
+  </Step>
+
+  <Step title="Check resource availability">
+    Query availability for resources at your chosen forum. Specify the date/time range and the forum ID.
+
+    ```bash
+    curl -X POST https://your-instance.agilquest.com/aq-api/availability \
+      -H "Authorization: Bearer <TOKEN>" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "sysidForum": 1001,
+        "startAqDate": {
+          "year": 2025,
+          "month": 5,
+          "dayOfMonth": 20,
+          "hour": 9,
+          "minute": 0,
+          "tzIdValue": "America/New_York"
+        },
+        "endAqDate": {
+          "year": 2025,
+          "month": 5,
+          "dayOfMonth": 20,
+          "hour": 10,
+          "minute": 0,
+          "tzIdValue": "America/New_York"
+        }
+      }'
+    ```
+
+    The response lists available resources with their `sysidResource` IDs and names.
+  </Step>
+
+  <Step title="Create a reservation">
+    Book an available resource by POSTing a reservation. You need the `sysidResource` from the previous step and the `sysidUser` of the person making the booking.
+
+    ```bash
+    curl -X POST https://your-instance.agilquest.com/aq-api/reservations \
+      -H "Authorization: Bearer <TOKEN>" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "sysidResource": 5042,
+        "sysidUser": 201,
+        "startAqDate": {
+          "year": 2025,
+          "month": 5,
+          "dayOfMonth": 20,
+          "hour": 9,
+          "minute": 0,
+          "tzIdValue": "America/New_York"
+        },
+        "endAqDate": {
+          "year": 2025,
+          "month": 5,
+          "dayOfMonth": 20,
+          "hour": 10,
+          "minute": 0,
+          "tzIdValue": "America/New_York"
+        }
+      }'
+    ```
+
+    A `200 OK` response contains a `ReservationData` object with your `sysidReservation` — save this ID for future updates or cancellation.
+  </Step>
+
+  <Step title="Confirm the reservation">
+    Retrieve your reservation to verify it was created successfully:
+
+    ```bash
+    curl -X GET https://your-instance.agilquest.com/aq-api/reservations/<RESERVATION_ID> \
+      -H "Authorization: Bearer <TOKEN>"
+    ```
+
+    You'll receive the full reservation details including status, resource info, and timestamps.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Reservation API" icon="calendar-plus" href="/api-reference/reservations/create">
+    Full reference for creating and managing reservations.
+  </Card>
+  <Card title="Resource Views" icon="table" href="/api-reference/resources/views">
+    Query and filter resources with powerful view criteria.
+  </Card>
+  <Card title="User Management" icon="users" href="/guides/user-management">
+    Add users and manage their access to resources.
+  </Card>
+  <Card title="Approval Workflows" icon="circle-check" href="/guides/approvals">
+    Set up approval flows for reservation requests.
+  </Card>
+</CardGroup>

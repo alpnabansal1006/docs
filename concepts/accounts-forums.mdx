@@ -1,0 +1,81 @@
+---
+title: "Accounts and forums — organizational structure in Reserve"
+description: "Understand how accounts and forums structure your organization in AgilQuest Reserve — the foundation for managing locations, resources, and access control."
+---
+
+In AgilQuest Reserve, **accounts** and **forums** form the organizational backbone of the system. Every resource, reservation, and user belongs to a hierarchy that starts with an account and is organized through forums.
+
+## Accounts
+
+An account represents an organization or business entity in Reserve. When you use the API, you always operate within the scope of a specific account — identified by its integer `sysidAccount`.
+
+Accounts have two types:
+
+| Type | Description |
+|------|-------------|
+| `PRIVATE_BUSINESS` | A private organization managing internal workspace bookings |
+| `PUBLIC_PUBLISHER` | A public venue publishing bookable spaces to the broader platform |
+
+Key account properties:
+
+- **`sysidAccount`** — unique integer identifier for the account
+- **`name`** — display name of the account
+- **`active`** — whether the account is currently active
+- **`allowICS`** — whether the account supports iCalendar (ICS) exports
+- **`sysidHomeForum`** — the account's default/home forum
+- **`license`** — license tier associated with the account
+
+<Note>
+Your application credentials (login/password) are always tied to a specific account. You must include the correct `sysidAccount` in requests that require it.
+</Note>
+
+## Forums
+
+A **forum** is a location or office in Reserve — think of it as a building, floor, or campus. Forums contain the physical resources (rooms, desks) that users book.
+
+An account can have multiple forums. Forums are hierarchically organized into locator structures like buildings and floors, accessible through the [Locations API](/api-reference/resources/locations).
+
+Key forum properties:
+
+- **`sysidForum`** — unique integer identifier
+- **`name`** — the forum's display name
+- **`sysidAccount`** — the owning account
+
+### Forum operations via the Account API
+
+The account endpoints expose several forum-related operations:
+
+| Operation | Description |
+|-----------|-------------|
+| Add a forum to an account | Links an existing forum to an account |
+| Create a shared forum | Creates a new forum shared across accounts |
+| Delete a forum from an account | Removes the association |
+| Leave a forum | Removes account membership from a shared forum |
+
+## Relationship diagram
+
+```
+Account
+ └── Forum (location/office)
+      └── Resource (room, desk, or other bookable asset)
+           └── Reservation (a booking for a user at a given time)
+```
+
+## Locator structures
+
+Within a forum, the [Locations API](/api-reference/resources/locations) provides a hierarchical locator structure representing buildings, floors, and zones. Resources are associated with specific nodes in this structure, enabling users to find spaces by floor or section.
+
+## Custom rules and properties
+
+Accounts support **custom rules** and **application properties** that control platform behavior. These are configured by your account administrator and affect things like booking windows, reservation approval requirements, and integration settings.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Resources" icon="chair-office" href="/concepts/resources">
+    Learn how bookable resources are defined and organized within forums.
+  </Card>
+  <Card title="Reservations" icon="calendar" href="/concepts/reservations">
+    Understand the reservation lifecycle and key data fields.
+  </Card>
+</CardGroup>

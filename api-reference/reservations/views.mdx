@@ -1,0 +1,192 @@
+---
+title: "Query reservation views, events, and date-range searches"
+sidebarTitle: "Reservation views"
+description: "Search and filter reservations using flexible criteria, with built-in pagination support and a separate endpoint for grouped or recurring event views."
+---
+
+The reservation views endpoints let you query reservations across users, resources, forums, and date ranges — returning paginated result sets. Use `POST /aq-api/reservationviews` for standard reservation results, and `POST /aq-api/reservationeventviews` for grouped or recurring event views.
+
+## Query reservation views
+
+`POST /aq-api/reservationviews`
+
+Submit a criteria object to filter and retrieve reservation records. All criteria fields are optional — omitting a field means that dimension is not filtered.
+
+### Request body
+
+<ParamField body="sysidUser" type="integer">
+  Filter results to reservations belonging to a specific user.
+</ParamField>
+
+<ParamField body="sysidResource" type="integer">
+  Filter results to reservations for a specific resource.
+</ParamField>
+
+<ParamField body="sysidForum" type="integer">
+  Filter results to reservations within a specific forum (location group).
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer">
+  Filter results to reservations associated with a specific account.
+</ParamField>
+
+<ParamField body="startAqDate" type="object">
+  Beginning of the date range to query. Only reservations starting at or after this time are returned.
+
+  <Expandable title="AqDate properties">
+    <ParamField body="year" type="integer" required>Four-digit year.</ParamField>
+    <ParamField body="month" type="integer" required>Month number, 1–12.</ParamField>
+    <ParamField body="dayOfMonth" type="integer" required>Day of the month, 1–31.</ParamField>
+    <ParamField body="hour" type="integer" required>Hour in 24-hour format, 0–23.</ParamField>
+    <ParamField body="minute" type="integer" required>Minute, 0–59.</ParamField>
+    <ParamField body="tzIdValue" type="string" required>IANA timezone identifier (e.g., `"America/New_York"`).</ParamField>
+    <ParamField body="noEndDate" type="boolean">Whether there is no defined end date.</ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="endAqDate" type="object">
+  End of the date range to query. Only reservations ending at or before this time are returned. Uses the same structure as `startAqDate`.
+</ParamField>
+
+<ParamField body="startRow" type="integer" default="0">
+  Zero-based index of the first result to return. Use with `maxRows` for pagination.
+</ParamField>
+
+<ParamField body="maxRows" type="integer">
+  Maximum number of results to return in this page.
+</ParamField>
+
+### Response
+
+<ResponseField name="hasAdditional" type="boolean" required>
+  `true` if there are more results beyond the current page.
+</ResponseField>
+
+<ResponseField name="nextStartRow" type="integer" required>
+  The `startRow` value to use in your next request to retrieve the following page. Only meaningful when `hasAdditional` is `true`.
+</ResponseField>
+
+<ResponseField name="views" type="object[]" required>
+  Array of `ReservationView` objects matching the criteria.
+
+  <Expandable title="ReservationView properties">
+    <ResponseField name="sysidReservation" type="integer">
+      Unique ID of the reservation.
+    </ResponseField>
+    <ResponseField name="sysidUser" type="integer">
+      ID of the user who holds the reservation.
+    </ResponseField>
+    <ResponseField name="sysidResource" type="integer">
+      ID of the reserved resource.
+    </ResponseField>
+    <ResponseField name="startAqDate" type="object">
+      Start date and time of the reservation as an `AqDate` object.
+    </ResponseField>
+    <ResponseField name="endAqDate" type="object">
+      End date and time of the reservation as an `AqDate` object.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Code examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://your-instance/aq-api/reservationviews \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "sysidUser": 507,
+    "startAqDate": {
+      "year": 2026,
+      "month": 6,
+      "dayOfMonth": 1,
+      "hour": 0,
+      "minute": 0,
+      "tzIdValue": "America/Chicago",
+      "noEndDate": false
+    },
+    "endAqDate": {
+      "year": 2026,
+      "month": 6,
+      "dayOfMonth": 30,
+      "hour": 23,
+      "minute": 59,
+      "tzIdValue": "America/Chicago",
+      "noEndDate": false
+    },
+    "startRow": 0,
+    "maxRows": 25
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-instance/aq-api/reservationviews', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer <token>',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    sysidUser: 507,
+    startAqDate: {
+      year: 2026, month: 6, dayOfMonth: 1,
+      hour: 0, minute: 0, tzIdValue: 'America/Chicago', noEndDate: false,
+    },
+    endAqDate: {
+      year: 2026, month: 6, dayOfMonth: 30,
+      hour: 23, minute: 59, tzIdValue: 'America/Chicago', noEndDate: false,
+    },
+    startRow: 0,
+    maxRows: 25,
+  }),
+});
+
+const data = await response.json();
+```
+
+</CodeGroup>
+
+### Paging through results
+
+When `hasAdditional` is `true`, submit another request using `nextStartRow` as `startRow`. Repeat until `hasAdditional` is `false`.
+
+```javascript JavaScript — paginating all results
+async function getAllViews(criteria) {
+  const results = [];
+  let startRow = 0;
+
+  while (true) {
+    const response = await fetch('https://your-instance/aq-api/reservationviews', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer <token>',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ...criteria, startRow, maxRows: 50 }),
+    });
+
+    const page = await response.json();
+    results.push(...page.views);
+
+    if (!page.hasAdditional) break;
+    startRow = page.nextStartRow;
+  }
+
+  return results;
+}
+```
+
+---
+
+## Query reservation event views
+
+`POST /aq-api/reservationeventviews`
+
+Use this endpoint to retrieve reservations grouped as events — for example, recurring bookings or calendar-style views. The request and response structure mirrors `reservationviews`, but results are aggregated or shaped as discrete event records suitable for calendar rendering or event-based reporting.
+
+<Note>
+  Use `reservationeventviews` when you need to display recurring series as unified event blocks, or when your integration consumes event-oriented data rather than individual reservation records.
+</Note>

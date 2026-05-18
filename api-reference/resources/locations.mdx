@@ -1,0 +1,153 @@
+---
+title: "Locations API — forums, buildings, and floor structure"
+description: "Retrieve locations and navigate the hierarchical locator structure — buildings, floors, and zones — to look up forum IDs and build space-selector UIs."
+---
+
+The locations API exposes two endpoints for working with the physical spaces in your AgilQuest Reserve deployment. Use the locations endpoint to retrieve a flat list of available forums, and the locator structure endpoint to traverse the full building → floor → zone hierarchy. Together they give you everything you need to resolve `sysidForum` values and build rich, location-aware booking interfaces.
+
+<Note>
+The `sysidForum` field on a resource corresponds to the forum ID returned by the location service. When creating or querying resources, use the locations API to look up valid forum IDs for your deployment.
+</Note>
+
+## List locations
+
+Retrieve all locations (forums) visible to the authenticated user.
+
+```
+GET /aq-api/locations
+```
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/locations' \
+  --header 'Authorization: Bearer <token>'
+```
+
+**Response**
+
+```json
+{
+  "locations": [
+    {
+      "sysidLocation": 2001,
+      "sysidForum": 2001,
+      "name": "Headquarters – Main Building",
+      "sysidParent": null
+    },
+    {
+      "sysidLocation": 2010,
+      "sysidForum": 2010,
+      "name": "HQ – Second Floor",
+      "sysidParent": 2001
+    },
+    {
+      "sysidLocation": 2011,
+      "sysidForum": 2011,
+      "name": "HQ – Third Floor",
+      "sysidParent": 2001
+    }
+  ]
+}
+```
+
+**Location fields**
+
+<ResponseField name="sysidLocation" type="integer" required>
+  Unique integer ID for this location node.
+</ResponseField>
+
+<ResponseField name="sysidForum" type="integer" required>
+  The forum ID that resources use to reference this location. Pass this value as `sysidForum` when creating a resource or filtering a resource view query.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name of the location, for example `"HQ – Second Floor"`.
+</ResponseField>
+
+<ResponseField name="sysidParent" type="integer">
+  The `sysidLocation` of this node's parent in the hierarchy. `null` for top-level locations (buildings).
+</ResponseField>
+
+## Get locator structure
+
+Retrieve the full hierarchical tree of locations, suitable for rendering a nested space selector.
+
+```
+GET /aq-api/locatorstructure
+```
+
+The locator structure represents physical spaces as a tree: buildings contain floors, floors contain zones, and zones contain the bookable resources. Each node carries the same fields as a location, plus a `children` array for nested levels.
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/locatorstructure' \
+  --header 'Authorization: Bearer <token>'
+```
+
+**Response**
+
+```json
+{
+  "structure": [
+    {
+      "sysidLocation": 2001,
+      "sysidForum": 2001,
+      "name": "Headquarters – Main Building",
+      "sysidParent": null,
+      "children": [
+        {
+          "sysidLocation": 2010,
+          "sysidForum": 2010,
+          "name": "HQ – Second Floor",
+          "sysidParent": 2001,
+          "children": [
+            {
+              "sysidLocation": 2020,
+              "sysidForum": 2020,
+              "name": "East Wing",
+              "sysidParent": 2010,
+              "children": []
+            }
+          ]
+        },
+        {
+          "sysidLocation": 2011,
+          "sysidForum": 2011,
+          "name": "HQ – Third Floor",
+          "sysidParent": 2001,
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Location hierarchy
+
+The locator tree follows a standard four-level structure:
+
+```
+Building
+└── Floor
+    └── Zone
+        └── Resources (bookable assets)
+```
+
+Each level is a location node with its own `sysidForum`. Resources belong to the most specific forum that describes their physical location — typically a floor or zone — but a resource can belong to any level of the hierarchy depending on how your administrator has configured the deployment.
+
+To find resources in a particular floor, pass that floor's `sysidForum` to a [resource views query](/api-reference/resources/views) or the [list resources](/api-reference/resources/list) endpoint.
+
+<Tip>
+When building a room-picker UI, use the locator structure endpoint to populate a cascading selector: first let the user choose a building, then filter the next level to show only floors in that building, then zones, and so on. Store the selected `sysidForum` and pass it to your resource view query to load matching resources.
+</Tip>
+
+## Related pages
+
+- [List resources](/api-reference/resources/list) — create resources and set their `sysidForum`
+- [Resource views](/api-reference/resources/views) — filter resources by `sysidForums`
+- [Core concepts: accounts and forums](/concepts/accounts-forums) — background on how forums relate to accounts

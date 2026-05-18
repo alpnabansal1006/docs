@@ -1,0 +1,130 @@
+---
+title: "How to authenticate requests with AgilQuest Reserve"
+description: "Learn how to authenticate your application with AgilQuest Reserve using application credentials or JWT tokens, and how to pass auth on every API request."
+---
+
+AgilQuest Reserve authenticates API requests using application-level credentials. Your application has a login and password registered in the system. You exchange these for a session token, then include that token on all subsequent API calls.
+
+## How authentication works
+
+Reserve uses a two-step flow:
+
+1. **Login** — POST your application's `login` and `password` to get a session token.
+2. **Authorize** — Include the session token in the `Authorization` header of every request.
+
+Alternatively, applications configured to use JWT can pass a JWT token directly.
+
+## Step 1: Get your credentials
+
+Contact your AgilQuest administrator to obtain:
+
+- **Application login** — the username for your registered application
+- **Application password** — the password for your registered application
+- **Account ID** (`sysidAccount`) — the integer ID of your organization's account
+
+Your administrator registers applications in the Reserve admin console. Each application can be one of several types: `WEB_UI`, `EXCHANGE_ADDIN`, `IOS_MOBILE`, `ANDROID_MOBILE`, `LOBBY_KIOSK`, `ACCESSIBLE_INTERFACE`, or `OTHER`.
+
+## Step 2: Log in
+
+Exchange your credentials for a session token by calling the login endpoint:
+
+```bash
+POST /aq-api/login
+Content-Type: application/json
+
+{
+  "login": "your-app-login",
+  "password": "your-app-password"
+}
+```
+
+A successful response returns a session token you use for all further requests.
+
+<Note>
+Session tokens expire based on your account's configured timeout. Applications with `ignoreConfiguredSessionTimeout: true` maintain persistent sessions.
+</Note>
+
+## Step 3: Authorize requests
+
+Include the session token in the `Authorization` header on every request:
+
+```bash
+GET /aq-api/resources
+Authorization: Bearer <your-session-token>
+Content-Type: application/json
+```
+
+## JWT authentication
+
+If your application is configured with `useJWTToken: true`, you can pass a JWT token directly in the `Authorization` header instead of going through the login flow:
+
+```bash
+GET /aq-api/reservations
+Authorization: Bearer <your-jwt-token>
+Content-Type: application/json
+```
+
+## Authentication errors
+
+| HTTP Status | Meaning |
+|-------------|---------|
+| `401 Unauthorized` | Missing or invalid session token |
+| `403 Forbidden` | Token is valid but lacks permission for this action |
+| `400 Bad Request` | Malformed credentials in the login request |
+
+<Warning>
+Never expose your application password in client-side code or public repositories. Store credentials securely using environment variables or a secrets manager.
+</Warning>
+
+## Example: Full authenticated request
+
+<CodeGroup>
+```bash cURL
+# Step 1: Login
+curl -X POST https://your-instance.agilquest.com/aq-api/login \
+  -H "Content-Type: application/json" \
+  -d '{"login": "my-app", "password": "secret"}'
+
+# Step 2: Use the returned token
+curl -X GET https://your-instance.agilquest.com/aq-api/resources \
+  -H "Authorization: Bearer <session-token>" \
+  -H "Content-Type: application/json"
+```
+
+```javascript JavaScript
+async function getResources() {
+  // Step 1: Login
+  const loginRes = await fetch('/aq-api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login: 'my-app', password: 'secret' })
+  });
+  const { token } = await loginRes.json();
+
+  // Step 2: Authorized request
+  const res = await fetch('/aq-api/resources', {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  return res.json();
+}
+```
+
+```python Python
+import requests
+
+# Step 1: Login
+session = requests.Session()
+login = session.post('/aq-api/login', json={
+    'login': 'my-app',
+    'password': 'secret'
+})
+token = login.json()['token']
+
+# Step 2: Authorized request
+session.headers.update({'Authorization': f'Bearer {token}'})
+resources = session.get('/aq-api/resources').json()
+```
+</CodeGroup>

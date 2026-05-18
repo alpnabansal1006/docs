@@ -1,0 +1,226 @@
+---
+title: "Resource groups — organize and filter bookable resources"
+description: "Organize bookable resources into named collections using resource groups, then filter availability searches and room pickers by group membership."
+---
+
+Resource groups let you organize related resources into named collections. A group might contain all rooms on a particular floor, all standing desks in a building, or any subset of resources that makes sense for your use case. Once you have groups, you can pass their IDs to search and availability queries to present a curated set of spaces rather than your entire resource catalog.
+
+## List resource groups
+
+Retrieve all resource groups for an account.
+
+```
+GET /aq-api/resourcegroups
+```
+
+**Query parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidAccount` | integer | The account whose resource groups you want to list. |
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/resourcegroups?sysidAccount=101' \
+  --header 'Authorization: Bearer <token>'
+```
+
+**Response**
+
+```json
+{
+  "resourceGroups": [
+    {
+      "sysidResourceGroup": 501,
+      "name": "Second Floor Rooms",
+      "sysidAccount": 101,
+      "description": "All bookable rooms on the second floor",
+      "resources": [3001, 3002, 3003]
+    }
+  ]
+}
+```
+
+## Get a resource group
+
+Retrieve a single resource group by its ID.
+
+```
+GET /aq-api/resourcegroups/{sysidResourceGroup}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResourceGroup` | integer | The integer ID of the resource group to retrieve. |
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/resourcegroups/501' \
+  --header 'Authorization: Bearer <token>'
+```
+
+## Create a resource group
+
+Create a new resource group and optionally populate it with resources in one request.
+
+```
+POST /aq-api/resourcegroups
+```
+
+**Request body**
+
+<ParamField body="name" type="string" required>
+  Display name for the group, for example `"Executive Suites"`.
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The ID of the account that owns this group.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description explaining what resources the group contains or how it should be used.
+</ParamField>
+
+<ParamField body="resources" type="integer[]">
+  Array of `sysidResource` integers to include in this group. You can also add or remove resources later using the update endpoint.
+</ParamField>
+
+**Example — create a group with resources**
+
+```json
+{
+  "name": "Second Floor Rooms",
+  "sysidAccount": 101,
+  "description": "All bookable rooms on the second floor",
+  "resources": [3001, 3002, 3003]
+}
+```
+
+```bash cURL
+curl --request POST \
+  --url '/aq-api/resourcegroups' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Second Floor Rooms",
+    "sysidAccount": 101,
+    "description": "All bookable rooms on the second floor",
+    "resources": [3001, 3002, 3003]
+  }'
+```
+
+**Response**
+
+```json
+{
+  "sysidResourceGroup": 501,
+  "name": "Second Floor Rooms",
+  "sysidAccount": 101,
+  "description": "All bookable rooms on the second floor",
+  "resources": [3001, 3002, 3003]
+}
+```
+
+**Response fields**
+
+<ResponseField name="sysidResourceGroup" type="integer" required>
+  Server-assigned integer ID for the new group. Use this value when filtering resource views or availability queries by group.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name of the group.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer" required>
+  The account that owns this group.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Optional description of the group.
+</ResponseField>
+
+<ResponseField name="resources" type="integer[]">
+  Array of `sysidResource` integers that belong to this group.
+</ResponseField>
+
+## Update a resource group
+
+Update the name, description, or resource membership of an existing group.
+
+```
+PUT /aq-api/resourcegroups/{sysidResourceGroup}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResourceGroup` | integer | The integer ID of the group to update. |
+
+To add a resource to a group, include its `sysidResource` in the `resources` array. To remove a resource, send the `resources` array without it. The array you send replaces the current membership.
+
+**Example — add a resource to a group**
+
+```bash cURL
+curl --request PUT \
+  --url '/aq-api/resourcegroups/501' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Second Floor Rooms",
+    "sysidAccount": 101,
+    "description": "All bookable rooms on the second floor",
+    "resources": [3001, 3002, 3003, 3004]
+  }'
+```
+
+## Delete a resource group
+
+Permanently delete a resource group. The resources themselves are not deleted.
+
+```
+DELETE /aq-api/resourcegroups/{sysidResourceGroup}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResourceGroup` | integer | The integer ID of the group to delete. |
+
+**Example**
+
+```bash cURL
+curl --request DELETE \
+  --url '/aq-api/resourcegroups/501' \
+  --header 'Authorization: Bearer <token>'
+```
+
+<Note>
+Deleting a group does not delete the resources in it. The resources remain in the system and can be added to other groups.
+</Note>
+
+## Using groups for filtered resource discovery
+
+Pass one or more `sysidResourceGroup` values to the [resource views query](/api-reference/resources/views) to return only resources that belong to those groups. This is the recommended way to power scoped room-picker interfaces, such as showing only rooms on a specific floor or in a specific department.
+
+```json
+{
+  "sysidAccount": 101,
+  "sysidResourceGroups": [501],
+  "activeOnly": true,
+  "startRow": 0,
+  "maxRows": 25
+}
+```
+
+## Related pages
+
+- [Resource views](/api-reference/resources/views) — query resources filtered by group
+- [List resources](/api-reference/resources/list) — create and manage individual resources

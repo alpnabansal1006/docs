@@ -1,0 +1,107 @@
+---
+title: "Retrieve a reservation — GET /aq-api/reservations"
+sidebarTitle: "Retrieve reservation"
+description: "Fetch a single reservation by its ID to inspect its current status, assigned resource, user, time window, and any associated charge code."
+---
+
+Use this endpoint to retrieve the full details of an existing reservation. You'll need the `sysidReservation` value returned when the reservation was created, or discovered through the [reservation views](/api-reference/reservations/views) query endpoint.
+
+## Path parameters
+
+<ParamField path="sysidReservation" type="integer" required>
+  The unique ID of the reservation to retrieve.
+</ParamField>
+
+## Response
+
+<ResponseField name="sysidReservation" type="integer" required>
+  Unique ID of the reservation.
+</ResponseField>
+
+<ResponseField name="sysidResource" type="integer" required>
+  ID of the resource that is reserved.
+</ResponseField>
+
+<ResponseField name="sysidUser" type="integer" required>
+  ID of the user who holds the reservation.
+</ResponseField>
+
+<ResponseField name="startAqDate" type="object" required>
+  Start date and time of the reservation.
+
+  <Expandable title="AqDate properties">
+    <ResponseField name="year" type="integer">Four-digit year.</ResponseField>
+    <ResponseField name="month" type="integer">Month number, 1–12.</ResponseField>
+    <ResponseField name="dayOfMonth" type="integer">Day of the month, 1–31.</ResponseField>
+    <ResponseField name="hour" type="integer">Hour in 24-hour format, 0–23.</ResponseField>
+    <ResponseField name="minute" type="integer">Minute, 0–59.</ResponseField>
+    <ResponseField name="tzIdValue" type="string">IANA timezone identifier (e.g., `"America/New_York"`).</ResponseField>
+    <ResponseField name="noEndDate" type="boolean">Whether the reservation has no defined end date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="endAqDate" type="object" required>
+  End date and time of the reservation. Uses the same structure as `startAqDate`.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the reservation (e.g., `"confirmed"`, `"pending"`, `"cancelled"`).
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Optional description provided when the reservation was created or last updated.
+</ResponseField>
+
+<ResponseField name="sysidForum" type="integer">
+  ID of the forum associated with this reservation, if any.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer">
+  ID of the account associated with this reservation, if any.
+</ResponseField>
+
+<ResponseField name="sysidChargeCode" type="integer">
+  ID of the charge code applied to this reservation, if any.
+</ResponseField>
+
+## Code example
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url https://your-instance/aq-api/reservations/78345 \
+  --header 'Authorization: Bearer <token>'
+```
+
+</CodeGroup>
+
+**Example response**
+
+```json
+{
+  "sysidReservation": 78345,
+  "sysidResource": 1042,
+  "sysidUser": 507,
+  "startAqDate": {
+    "year": 2026,
+    "month": 6,
+    "dayOfMonth": 15,
+    "hour": 9,
+    "minute": 0,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  },
+  "endAqDate": {
+    "year": 2026,
+    "month": 6,
+    "dayOfMonth": 15,
+    "hour": 10,
+    "minute": 30,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  },
+  "status": "confirmed",
+  "description": "Team sync — conference room A"
+}
+```

@@ -1,0 +1,144 @@
+---
+title: "Charge codes API — track and allocate reservation costs"
+description: "Use charge codes to track and allocate reservation costs across departments or projects. Attach a charge code to any reservation in AgilQuest Reserve."
+---
+
+Charge codes are cost-tracking identifiers that you attach to reservations so that usage can be attributed to the right department, project, or budget line. When a reservation includes a charge code, your organization can reconcile workspace costs against the corresponding financial records. Each charge code belongs to a single account and can be activated or deactivated without deletion.
+
+## List charge codes
+
+```http
+GET /aq-api/chargecodes
+Authorization: Bearer <token>
+```
+
+Returns all charge codes for the authenticated account, including both active and inactive entries.
+
+## Create a charge code
+
+```http
+POST /aq-api/chargecodes
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+<ParamField body="name" type="string" required>
+  Human-readable label for the charge code, shown in the UI and reports.
+</ParamField>
+
+<ParamField body="code" type="string">
+  Short alphanumeric code used in exports and integrations (for example, `MKTG-2026`).
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The account this charge code belongs to.
+</ParamField>
+
+<ParamField body="active" type="boolean" default="true">
+  Whether this charge code is available for selection when creating reservations. Set to `false` to retire a code without deleting it.
+</ParamField>
+
+## Update a charge code
+
+```http
+PUT /aq-api/chargecodes/{sysidChargeCode}
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Replace `{sysidChargeCode}` in the URL with the integer ID of the charge code you want to update. All fields are optional in the update body — only the fields you include are changed.
+
+<ParamField path="sysidChargeCode" type="integer" required>
+  The ID of the charge code to update.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Updated display name.
+</ParamField>
+
+<ParamField body="code" type="string">
+  Updated short code.
+</ParamField>
+
+<ParamField body="active" type="boolean">
+  Pass `false` to deactivate the charge code.
+</ParamField>
+
+## Delete a charge code
+
+```http
+DELETE /aq-api/chargecodes/{sysidChargeCode}
+Authorization: Bearer <token>
+```
+
+Permanently removes the charge code. If you want to stop new reservations from using a code while preserving historical data, prefer setting `active` to `false` instead.
+
+<Warning>
+  Deleting a charge code does not remove it from existing reservations. However, it will no longer appear as a selectable option for new reservations. If your reporting depends on consistent charge code references, deactivate rather than delete.
+</Warning>
+
+## ChargeCode schema
+
+<ResponseField name="sysidChargeCode" type="integer">
+  Unique identifier for the charge code.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the charge code.
+</ResponseField>
+
+<ResponseField name="code" type="string">
+  Short alphanumeric code for exports and integrations.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer">
+  Account the charge code belongs to.
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the charge code is currently available for new reservations.
+</ResponseField>
+
+## Attaching a charge code to a reservation
+
+To associate a charge code with a reservation, include the `sysidChargeCode` field in your reservation request body when calling the reservations endpoint:
+
+```json
+{
+  "sysidResource": 2001,
+  "startAqDate": { "year": 2026, "month": 5, "dayOfMonth": 12, "hour": 9, "minute": 0, "tzIdValue": "America/Chicago" },
+  "endAqDate":   { "year": 2026, "month": 5, "dayOfMonth": 12, "hour": 11, "minute": 0, "tzIdValue": "America/Chicago" },
+  "sysidChargeCode": 7
+}
+```
+
+Only active charge codes can be attached to new reservations. Attempting to use an inactive `sysidChargeCode` returns a validation error.
+
+## Example: create a charge code
+
+```json
+POST /aq-api/chargecodes
+
+{
+  "name": "Marketing Q2 Campaign",
+  "code": "MKTG-Q2-2026",
+  "sysidAccount": 1001,
+  "active": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidChargeCode": 7,
+  "name": "Marketing Q2 Campaign",
+  "code": "MKTG-Q2-2026",
+  "sysidAccount": 1001,
+  "active": true
+}
+```
+
+<Tip>
+  Use the `code` field to store your organization's internal GL or project code. This value is included in reservation exports and makes it straightforward to reconcile against financial systems without needing to look up the `sysidChargeCode` integer.
+</Tip>

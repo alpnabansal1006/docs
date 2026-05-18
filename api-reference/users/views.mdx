@@ -1,0 +1,180 @@
+---
+title: "Query user views with name and account search filters"
+description: "Search and filter users across accounts and forums using the user views endpoint, with support for name matching, active status, and pagination."
+---
+
+The user views endpoint provides a dedicated search interface for querying users at scale. Rather than retrieving all users and filtering client-side, you post a `UserViewCriteria` object to narrow results by account, forum membership, name pattern, and active status. The response includes pagination controls so you can page through large result sets efficiently.
+
+<Tip>
+  Use `POST /aq-api/userviews` instead of listing all users when you need to search a large user base. The criteria-based approach is significantly more efficient for accounts with hundreds or thousands of users.
+</Tip>
+
+---
+
+## Query user views
+
+Returns a paginated list of user view records matching the supplied criteria.
+
+```bash
+POST /aq-api/userviews
+```
+
+### Request body — UserViewCriteria
+
+<ParamField body="sysidAccounts" type="integer[]">
+  Filter results to users belonging to one or more account IDs. Omit to search across all accounts accessible to your token.
+</ParamField>
+
+<ParamField body="sysidForums" type="integer[]">
+  Filter results to users who are members of one or more forum IDs.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Name string to match against. The matching behavior is controlled by `nameSearchType`.
+</ParamField>
+
+<ParamField body="nameSearchType" type="string">
+  How the `name` value is applied. One of:
+
+  - `BeginsWith` — matches users whose name starts with the given string
+  - `Contains` — matches users whose name includes the given string anywhere
+  - `Equals` — exact match only
+</ParamField>
+
+<ParamField body="activeOnly" type="boolean" default="false">
+  When `true`, only users with `active: true` are returned.
+</ParamField>
+
+<ParamField body="startRow" type="integer" default="0">
+  Zero-based offset for the first result to return. Use with `nextStartRow` from the previous response to page forward.
+</ParamField>
+
+<ParamField body="maxRows" type="integer">
+  Maximum number of results to include in this response. Set this value to control page size.
+</ParamField>
+
+---
+
+### Response — UserViewWrapper
+
+<ResponseField name="views" type="object[]">
+  Array of user view objects matching the criteria.
+
+  <Expandable title="UserView properties">
+    <ResponseField name="sysidUser" type="integer" required>
+      The unique system identifier for the user.
+    </ResponseField>
+
+    <ResponseField name="sysidAccount" type="integer" required>
+      The ID of the account this user belongs to.
+    </ResponseField>
+
+    <ResponseField name="firstName" type="string">
+      The user's first name.
+    </ResponseField>
+
+    <ResponseField name="lastName" type="string">
+      The user's last name.
+    </ResponseField>
+
+    <ResponseField name="email" type="string">
+      The user's email address.
+    </ResponseField>
+
+    <ResponseField name="active" type="boolean">
+      Whether the user account is currently active.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="hasAdditional" type="boolean">
+  `true` if there are more results beyond this page. Use `nextStartRow` in your next request to continue paging.
+</ResponseField>
+
+<ResponseField name="nextStartRow" type="integer">
+  The `startRow` value to send in the next request to retrieve the following page. Only present when `hasAdditional` is `true`.
+</ResponseField>
+
+---
+
+### Example — search for active users by name
+
+This example searches account `7` for all active users whose name contains "chen", returning up to 25 results per page.
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url /aq-api/userviews \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "sysidAccounts": [7],
+    "name": "chen",
+    "nameSearchType": "Contains",
+    "activeOnly": true,
+    "startRow": 0,
+    "maxRows": 25
+  }'
+```
+
+```json Request body
+{
+  "sysidAccounts": [7],
+  "name": "chen",
+  "nameSearchType": "Contains",
+  "activeOnly": true,
+  "startRow": 0,
+  "maxRows": 25
+}
+```
+
+</CodeGroup>
+
+<ResponseExample>
+
+```json 200
+{
+  "views": [
+    {
+      "sysidUser": 42,
+      "sysidAccount": 7,
+      "firstName": "Mara",
+      "lastName": "Chen",
+      "email": "mara.chen@example.com",
+      "active": true
+    },
+    {
+      "sysidUser": 58,
+      "sysidAccount": 7,
+      "firstName": "David",
+      "lastName": "Chen",
+      "email": "david.chen@example.com",
+      "active": true
+    }
+  ],
+  "hasAdditional": false,
+  "nextStartRow": null
+}
+```
+
+</ResponseExample>
+
+---
+
+### Paginating through results
+
+When `hasAdditional` is `true` in the response, send the same criteria again with `startRow` set to the returned `nextStartRow` value:
+
+```json Paging to the next set of results
+{
+  "sysidAccounts": [7],
+  "name": "chen",
+  "nameSearchType": "Contains",
+  "activeOnly": true,
+  "startRow": 25,
+  "maxRows": 25
+}
+```
+
+Continue until `hasAdditional` returns `false`.

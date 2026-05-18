@@ -1,0 +1,94 @@
+---
+title: "Analytics gateway — obtain tokens for utilization data"
+description: "Obtain analytics tokens from AgilQuest Reserve to access workspace utilization reports, occupancy dashboards, and space usage data in the analytics system."
+---
+
+The analytics gateway provides access to an external analytics platform that contains workspace utilization reports, occupancy trends, and space usage data derived from your AgilQuest Reserve reservations. To authenticate with that external system, you first obtain an analytics token through the AgilQuest Reserve API. This token is entirely separate from your API session token — it grants access only to the analytics platform.
+
+## Get the current analytics token
+
+```http
+GET /aq-api/analytics/token
+Authorization: Bearer <token>
+```
+
+Returns the current analytics token for the authenticated account. If no token has been issued yet, one is generated and returned.
+
+Use this endpoint when you want to reuse an existing token rather than rotate it.
+
+## Get a new analytics token
+
+```http
+GET /aq-api/analytics/token/new
+Authorization: Bearer <token>
+```
+
+Generates a fresh analytics token and returns it. The previously issued token is immediately invalidated.
+
+<Warning>
+  Calling this endpoint invalidates the previous analytics token. Any integration or session that was using the old token will lose access to the analytics platform immediately. Coordinate across all integrations before rotating the token — or use `GET /aq-api/analytics/token` when you only need to retrieve the current token without invalidating it.
+</Warning>
+
+## Token response schema
+
+<ResponseField name="token" type="string">
+  The analytics token string. Pass this as the authentication credential when calling the external analytics system. The format and usage are defined by the analytics platform.
+</ResponseField>
+
+<ResponseField name="expiry" type="object">
+  The date and time at which this token expires, expressed as an `AqDate` object. After this time, you must request a new token.
+
+  <Expandable title="AqDate properties">
+    <ResponseField name="year" type="integer">Four-digit year.</ResponseField>
+    <ResponseField name="month" type="integer">Month (1–12).</ResponseField>
+    <ResponseField name="dayOfMonth" type="integer">Day of the month.</ResponseField>
+    <ResponseField name="hour" type="integer">Hour in 24-hour format (0–23).</ResponseField>
+    <ResponseField name="minute" type="integer">Minute (0–59).</ResponseField>
+    <ResponseField name="tzIdValue" type="string">IANA timezone identifier (e.g., `"America/Chicago"`).</ResponseField>
+    <ResponseField name="noEndDate" type="boolean">Whether this token has no fixed expiry.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Using the analytics token
+
+Once you have a token, pass it to the external analytics system according to that system's authentication requirements. The AgilQuest Reserve API does not proxy analytics requests — it only issues and manages the token.
+
+A typical integration flow looks like this:
+
+<Steps>
+  <Step title="Fetch the analytics token">
+    Call `GET /aq-api/analytics/token` with your AgilQuest Reserve API session token to retrieve the current analytics token.
+  </Step>
+  <Step title="Authenticate with the analytics platform">
+    Use the returned `token` value to authenticate directly with the external analytics system.
+  </Step>
+  <Step title="Request reports or occupancy data">
+    Query the analytics platform for utilization reports, peak occupancy windows, or space efficiency metrics.
+  </Step>
+  <Step title="Renew the token before expiry">
+    Monitor the `expiry` field. Before the token expires, call `GET /aq-api/analytics/token/new` to rotate it, then update all integrations with the new value.
+  </Step>
+</Steps>
+
+## Example response
+
+```json
+GET /aq-api/analytics/token
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expiry": {
+    "year": 2026,
+    "month": 8,
+    "dayOfMonth": 1,
+    "hour": 0,
+    "minute": 0,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  }
+}
+```
+
+<Note>
+  Analytics tokens are scoped to the external analytics platform only. They cannot be used to authenticate requests to the AgilQuest Reserve REST API. Likewise, your AgilQuest Reserve API session token (`Authorization: Bearer <token>`) cannot be used to authenticate with the analytics platform.
+</Note>

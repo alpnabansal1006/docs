@@ -1,0 +1,317 @@
+---
+title: "Making a workspace reservation end-to-end in Reserve"
+description: "Learn how to find a location, check availability, create a reservation, and manage it through updates and cancellations using the AgilQuest Reserve API."
+---
+
+This guide walks you through the full lifecycle of a workspace reservation — from browsing available resources at a forum location to cancelling a booking you no longer need. Each step builds on the previous one, so you can follow along sequentially or jump to the section that matches your current task.
+
+## Prerequisites
+
+You must have a valid session token before calling any reservation endpoints. Exchange your credentials for a token, then include it in every request.
+
+<Steps>
+  <Step title="Authenticate and get a session token">
+    Send a `POST` request to the login endpoint with your username and password. Store the returned token for use in subsequent requests.
+
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/login
+
+    {
+      "account": "yourorg",
+      "username": "jsmith",
+      "password": "s3cur3p@ss"
+    }
+    ```
+
+    ```json Response
+    {
+      "sessionToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "sysidUser": 1042,
+      "displayName": "Jane Smith"
+    }
+    ```
+
+    </CodeGroup>
+
+    Include the token in every subsequent request:
+
+    ```http
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    ```
+  </Step>
+
+  <Step title="Find a forum (location)">
+    Forums represent office locations or campuses. Query `GET /aq-api/forums` to list forums your account has access to. Use the returned `sysidForum` value in later requests.
+
+    <CodeGroup>
+
+    ```json Request
+    GET /aq-api/forums
+    ```
+
+    ```json Response
+    {
+      "forums": [
+        {
+          "sysidForum": 10,
+          "name": "Headquarters - Chicago",
+          "timeZone": "America/Chicago",
+          "active": true
+        },
+        {
+          "sysidForum": 14,
+          "name": "West Coast Office - Seattle",
+          "timeZone": "America/Los_Angeles",
+          "active": true
+        }
+      ],
+      "hasAdditional": false
+    }
+    ```
+
+    </CodeGroup>
+
+    <Tip>Use `startRow` and `maxRows` to paginate results when your organization has many forum locations. Check `hasAdditional` and use `nextStartRow` to fetch the next page.</Tip>
+  </Step>
+
+  <Step title="Query available resources">
+    Before creating a reservation, use the [availability endpoint](/api-reference/reservations/availability) to check which resources (rooms, desks, spaces) are free during your desired time window. Pass an `AqDate` object for both the start and end times.
+
+    The `AqDate` format is:
+
+    ```json
+    {
+      "year": 2026,
+      "month": 5,
+      "dayOfMonth": 15,
+      "hour": 9,
+      "minute": 0,
+      "tzIdValue": "America/Chicago",
+      "noEndDate": false
+    }
+    ```
+
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/availability/search
+
+    {
+      "sysidForum": 10,
+      "startDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 9,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "endDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 11,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "resourceTypeFilter": "ROOM",
+      "minCapacity": 4,
+      "startRow": 0,
+      "maxRows": 20
+    }
+    ```
+
+    ```json Response
+    {
+      "availableResources": [
+        {
+          "sysidResource": 305,
+          "name": "Lakeview Conference Room",
+          "capacity": 8,
+          "floor": "3",
+          "building": "Tower A",
+          "requiresApproval": false,
+          "amenities": ["projector", "whiteboard", "videoconference"]
+        },
+        {
+          "sysidResource": 312,
+          "name": "Executive Boardroom",
+          "capacity": 20,
+          "floor": "12",
+          "building": "Tower A",
+          "requiresApproval": true,
+          "amenities": ["projector", "videoconference", "catering"]
+        }
+      ],
+      "hasAdditional": false
+    }
+    ```
+
+    </CodeGroup>
+
+    <Note>Resources with `requiresApproval: true` enter an approval workflow after you create the reservation. The reservation is created in a **pending** state until an approver acts on it. See the [Approvals guide](/guides/approvals) for details on configuring approval flows.</Note>
+  </Step>
+
+  <Step title="Create the reservation">
+    Once you have a `sysidResource` for an available resource, create the reservation using the [reservations endpoint](/api-reference/reservations/create). Provide the resource ID, the requestor's user ID, start and end dates, and a description.
+
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/reservations
+
+    {
+      "sysidResource": 305,
+      "sysidUser": 1042,
+      "startDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 9,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "endDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 11,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "description": "Q2 planning session",
+      "attendeeCount": 6,
+      "sysidChargeCode": 88
+    }
+    ```
+
+    ```json Response
+    {
+      "sysidReservation": 9041,
+      "status": "CONFIRMED",
+      "sysidResource": 305,
+      "resourceName": "Lakeview Conference Room",
+      "sysidUser": 1042,
+      "startDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 9,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "endDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 11,
+        "minute": 0,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "description": "Q2 planning session",
+      "attendeeCount": 6,
+      "sysidChargeCode": 88,
+      "icsExportUrl": "/aq-api/reservations/9041/ics"
+    }
+    ```
+
+    </CodeGroup>
+
+    <Note>If the resource requires approval, the response `status` will be `PENDING_APPROVAL` instead of `CONFIRMED`. The reservation ID is still returned immediately and can be used to track approval status.</Note>
+
+    <Tip>The `sysidChargeCode` field is optional. Use it to associate the reservation with a cost center or project code. You can look up valid charge codes at `GET /aq-api/chargecodes`.</Tip>
+
+    <Note>To add calendar integration, use the `icsExportUrl` from the response to download an ICS file that attendees can import into any calendar application.</Note>
+  </Step>
+
+  <Step title="Update a reservation">
+    To modify an existing reservation — changing the time, description, or attendee count — send a `PUT` request to the reservation endpoint with the fields you want to change. You must include the `sysidReservation` in the request body.
+
+    <CodeGroup>
+
+    ```json Request
+    PUT /aq-api/reservations/9041
+
+    {
+      "sysidReservation": 9041,
+      "endDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 12,
+        "minute": 30,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "description": "Q2 planning session (extended)",
+      "attendeeCount": 8
+    }
+    ```
+
+    ```json Response
+    {
+      "sysidReservation": 9041,
+      "status": "CONFIRMED",
+      "endDate": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 15,
+        "hour": 12,
+        "minute": 30,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      },
+      "description": "Q2 planning session (extended)",
+      "attendeeCount": 8
+    }
+    ```
+
+    </CodeGroup>
+
+    <Warning>Updating a reservation on an approval-required resource may restart the approval workflow, depending on what changed. Check the returned `status` field after updating.</Warning>
+  </Step>
+
+  <Step title="Cancel a reservation">
+    To cancel a reservation, send a `DELETE` request to the reservation endpoint. Cancellations are immediate for confirmed reservations.
+
+    <CodeGroup>
+
+    ```json Request
+    DELETE /aq-api/reservations/9041
+    ```
+
+    ```json Response
+    {
+      "sysidReservation": 9041,
+      "status": "CANCELLED",
+      "cancelledAt": {
+        "year": 2026,
+        "month": 5,
+        "dayOfMonth": 14,
+        "hour": 16,
+        "minute": 45,
+        "tzIdValue": "America/Chicago",
+        "noEndDate": false
+      }
+    }
+    ```
+
+    </CodeGroup>
+
+    <Warning>Cancelling a reservation for an approval-required resource that is already confirmed notifies the approver group. Ensure cancellation policies for your organization are met before proceeding.</Warning>
+  </Step>
+</Steps>
+
+## Related guides
+
+- [Managing resources](/guides/managing-resources) — Browse, filter, and understand resource attributes and room configurations.
+- [Approvals](/guides/approvals) — Configure approval flows and track pending approvals.
+- [User management](/guides/user-management) — Create users and manage groups that can be associated with reservations.

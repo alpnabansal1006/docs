@@ -1,0 +1,91 @@
+---
+title: "Users, groups, and roles in the AgilQuest Reserve API"
+description: "Learn how users are structured in AgilQuest Reserve — including user accounts, groups, roles, and how permissions control access to resources and actions."
+---
+
+Every reservation in AgilQuest Reserve is made on behalf of a **user**. Understanding how users, groups, and roles work helps you manage access and build integrations that enforce the right permissions.
+
+## Users
+
+A user represents an individual who can make reservations. Users are registered within an account and have a profile including personal details and credential settings.
+
+Key user properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `sysidUser` | integer | Unique identifier for the user |
+| `sysidAccount` | integer | The account this user belongs to |
+| `firstName` | string | User's first name |
+| `lastName` | string | User's last name |
+| `email` | string | User's email address |
+| `active` | boolean | Whether the user account is active |
+| `login` | string | Login username for the user |
+
+### User invitations
+
+The user API supports an invitation flow — users can be invited by email and activate their accounts by accepting the invitation. At activation, you set whether the user profile is private (`privateProfile: true/false`).
+
+## User groups
+
+**User groups** let you organize users into logical collections for bulk permission assignment and approval workflow configuration. Groups can be:
+
+- **Internal groups** — managed directly within Reserve
+- **External groups** — synced from external identity providers
+
+Key group properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `sysidUserGroup` | integer | Unique group identifier |
+| `name` | string | Group name |
+| `description` | string | Optional group description |
+| `internalGroup` | boolean | `true` for internally managed groups |
+| `groupMembers` | array | List of user IDs in the group |
+
+User groups are also used in **approval flows** — a group can be designated as a requestor group whose reservations require approval.
+
+## Roles
+
+Roles control what actions users can perform within the platform. The [account management API](/api-reference/accounts/manage) exposes role management and their associated authorization rules.
+
+Key role concepts:
+
+- **Role** — a named permission set (e.g., "Booking Manager", "Viewer")
+- **Auth rules** — specific permissions attached to a role (e.g., create reservations, manage resources)
+- **Assignment** — users or groups are assigned roles within an account
+
+Use `GET /aq-api/accounts/{sysidAccount}/roles` to list and inspect available roles.
+
+## Managers
+
+The [account management API](/api-reference/accounts/manage) supports designating **managers** — users with elevated permissions for managing resources or approving reservations within a specific scope. Managers are created, updated, and deleted through the account endpoints.
+
+## Departments and business units
+
+Accounts can organize users into **departments** and **business units** for reporting and access segmentation. These organizational units are managed through the [account management API](/api-reference/accounts/manage) and can be used for filtering and charge code assignment.
+
+## User views
+
+The [user views endpoint](/api-reference/users/views) provides a query interface for finding users that match specific criteria:
+
+- By name (with search type: `BeginsWith`, `Contains`, or `Equals`)
+- By account
+- By active status
+- By associated forums
+
+View queries are paginated using `startRow` / `maxRows`.
+
+## Resource allocations
+
+Users and user groups can have **resource allocations** — dedicated access to specific resources (e.g., an assigned desk). These allocations give certain users exclusive or priority access to particular resources and are configured by your account administrator.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="User Management Guide" icon="users" href="/guides/user-management">
+    Step-by-step guide to creating and managing users.
+  </Card>
+  <Card title="User API Reference" icon="code" href="/api-reference/users/manage">
+    Full API reference for user operations.
+  </Card>
+</CardGroup>

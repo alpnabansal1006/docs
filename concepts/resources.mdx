@@ -1,0 +1,88 @@
+---
+title: "Resources: bookable spaces in AgilQuest Reserve API"
+description: "Learn how resources — rooms, desks, and other bookable assets — are structured in AgilQuest Reserve, including groups, attributes, and availability."
+---
+
+A **resource** in AgilQuest Reserve is any bookable asset — a meeting room, hot desk, conference room, phone booth, or other workspace. Resources live within forums (locations) and are the objects users ultimately reserve.
+
+## Resource properties
+
+Each resource has a set of properties that control how it can be booked and how it appears to users:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `sysidResource` | integer | Unique identifier for the resource |
+| `name` | string | Display name of the resource |
+| `sysidForum` | integer | The forum (location) this resource belongs to |
+| `sysidAccount` | integer | The owning account |
+| `active` | boolean | Whether the resource is currently bookable |
+| `capacity` | integer | Maximum number of occupants |
+| `description` | string | Optional description of the space |
+
+## Resource types and attributes
+
+Resources can be categorized and enriched with custom attributes. Attributes describe physical features — whiteboards, A/V equipment, accessibility features — allowing users to filter resources by capability.
+
+## Resource groups
+
+**Resource groups** organize related resources together. A group might represent all rooms on a particular floor, all standing desks in a building, or all resources of a certain type.
+
+Use the [resource groups API](/api-reference/resources/groups) to:
+- List all resource groups for an account
+- Get the resources belonging to a group
+- Create and manage group definitions
+
+Resource groups are useful for building filtered search interfaces: instead of showing all resources, you present a curated set from a group.
+
+## Checking availability
+
+Before creating a reservation, you should verify a resource is available at the desired time. The [availability endpoint](/api-reference/reservations/availability) takes a time range and optional forum/resource filters, then returns which resources are open.
+
+```json
+POST /aq-api/availability
+{
+  "sysidForum": 1001,
+  "startAqDate": {
+    "year": 2025,
+    "month": 6,
+    "dayOfMonth": 1,
+    "hour": 10,
+    "minute": 0,
+    "tzIdValue": "America/Chicago"
+  },
+  "endAqDate": {
+    "year": 2025,
+    "month": 6,
+    "dayOfMonth": 1,
+    "hour": 11,
+    "minute": 0,
+    "tzIdValue": "America/Chicago"
+  }
+}
+```
+
+## Resource views
+
+The [resource views endpoint](/api-reference/resources/views) provides powerful query capabilities to find resources matching specific criteria. A view query lets you filter by:
+
+- Account or forum
+- Name (with `BeginsWith`, `Contains`, or `Equals` matching)
+- Active status
+- Resource group membership
+
+View queries return paginated results using `startRow` / `maxRows` and indicate whether more results exist with `hasAdditional`.
+
+## Room configuration
+
+For meeting rooms, the room configuration API stores seating layouts and configuration options (e.g., classroom, boardroom, theater). Room configurations help users choose the right setup for their meeting.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="List Resources" icon="list" href="/api-reference/resources/list">
+    API reference for querying available resources.
+  </Card>
+  <Card title="Check Availability" icon="clock" href="/api-reference/reservations/availability">
+    API reference for the availability endpoint.
+  </Card>
+</CardGroup>

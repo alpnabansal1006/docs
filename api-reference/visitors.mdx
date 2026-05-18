@@ -1,0 +1,217 @@
+---
+title: "Visitor management — register guests and log arrivals"
+description: "Register and track visitor arrivals and log visitor actions such as check-in and departure through the AgilQuest Reserve visitor API."
+---
+
+The visitor management API lets you register expected guests, associate them with an employee host, and record real-time actions — such as arrivals and departures — as visitors move through your facilities. Visitor records include the expected arrival time in `AqDate` format, and each action type is a code-table value you retrieve from the LookupService.
+
+## List visitors
+
+```http
+GET /aq-api/visitors
+Authorization: Bearer <token>
+```
+
+Returns all visitor records for the authenticated account.
+
+## Register a visitor
+
+```http
+POST /aq-api/visitors
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+<ParamField body="firstName" type="string" required>
+  Visitor's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Visitor's last name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Visitor's email address. Used for sending notifications or pre-registration confirmations.
+</ParamField>
+
+<ParamField body="hostSysidUser" type="integer">
+  The `sysidUser` of the employee the visitor is coming to see. Linking a host allows the system to notify the employee on arrival.
+</ParamField>
+
+<ParamField body="expectedArrival" type="object">
+  The date and time the visitor is expected to arrive, expressed as an `AqDate` object.
+
+  <Expandable title="AqDate properties">
+    <ParamField body="year" type="integer" required>Four-digit year.</ParamField>
+    <ParamField body="month" type="integer" required>Month (1–12).</ParamField>
+    <ParamField body="dayOfMonth" type="integer" required>Day of the month (1–31).</ParamField>
+    <ParamField body="hour" type="integer" required>Hour in 24-hour format (0–23).</ParamField>
+    <ParamField body="minute" type="integer" required>Minute (0–59).</ParamField>
+    <ParamField body="tzIdValue" type="string" required>
+      IANA timezone identifier (for example, `"America/New_York"`). Use the `tzvalue` field from `GET /aq-api/timezones` to find valid identifiers.
+    </ParamField>
+    <ParamField body="noEndDate" type="boolean">
+      Set to `true` when the field represents an open-ended date with no defined end.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="sysidForum" type="integer">
+  The forum (location/building) the visitor is expected to enter.
+</ParamField>
+
+## Update a visitor
+
+```http
+PUT /aq-api/visitors/{sysidVisitor}
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+<ParamField path="sysidVisitor" type="integer" required>
+  The ID of the visitor record to update.
+</ParamField>
+
+Include only the fields you want to change in the request body. All fields from the create request are accepted.
+
+## Remove a visitor
+
+```http
+DELETE /aq-api/visitors/{sysidVisitor}
+Authorization: Bearer <token>
+```
+
+Permanently removes the visitor record. Visitor action history associated with this record is also removed.
+
+## Log a visitor action
+
+```http
+POST /aq-api/visitoractions
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+Use this endpoint to record real-time events such as arrival, check-in, or departure. Each action is associated with a visitor arrival record and an action type from the lookup table.
+
+<ParamField body="sysidVisitorArrival" type="integer" required>
+  The ID of the visitor arrival record to attach this action to.
+</ParamField>
+
+<ParamField body="sysidActionType" type="integer" required>
+  The type of action being logged. Valid values are retrieved from the LookupService — see the note below.
+</ParamField>
+
+<Note>
+  To get valid `sysidActionType` values, call `GET /aq-api/lookup/VisitorActionType`. The response contains code-table entries with their `sysid` values and display names. Common action types include arrival and departure, but your account may have custom types configured.
+</Note>
+
+## Visitor schema
+
+<ResponseField name="sysidVisitor" type="integer">
+  Unique identifier for the visitor record.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Visitor's first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Visitor's last name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Visitor's email address.
+</ResponseField>
+
+<ResponseField name="hostSysidUser" type="integer">
+  The user ID of the employee hosting this visitor.
+</ResponseField>
+
+<ResponseField name="expectedArrival" type="object">
+  Expected arrival time as an `AqDate` object.
+  <Expandable title="AqDate properties">
+    <ResponseField name="year" type="integer">Four-digit year.</ResponseField>
+    <ResponseField name="month" type="integer">Month (1–12).</ResponseField>
+    <ResponseField name="dayOfMonth" type="integer">Day of the month.</ResponseField>
+    <ResponseField name="hour" type="integer">Hour (0–23).</ResponseField>
+    <ResponseField name="minute" type="integer">Minute (0–59).</ResponseField>
+    <ResponseField name="tzIdValue" type="string">IANA timezone identifier (e.g., `"America/Chicago"`).</ResponseField>
+    <ResponseField name="noEndDate" type="boolean">Whether this is an open-ended date.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="sysidForum" type="integer">
+  The forum (location/building) the visitor is expected to enter.
+</ResponseField>
+
+---
+
+## Example: register a visitor and log their arrival
+
+**Step 1 — register the visitor:**
+
+```json
+POST /aq-api/visitors
+
+{
+  "firstName": "Maria",
+  "lastName": "Chen",
+  "email": "maria.chen@example.com",
+  "hostSysidUser": 4201,
+  "expectedArrival": {
+    "year": 2026,
+    "month": 5,
+    "dayOfMonth": 14,
+    "hour": 10,
+    "minute": 30,
+    "tzIdValue": "America/Chicago"
+  },
+  "sysidForum": 3
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidVisitor": 9051,
+  "firstName": "Maria",
+  "lastName": "Chen",
+  "email": "maria.chen@example.com",
+  "hostSysidUser": 4201,
+  "expectedArrival": {
+    "year": 2026,
+    "month": 5,
+    "dayOfMonth": 14,
+    "hour": 10,
+    "minute": 30,
+    "tzIdValue": "America/Chicago",
+    "noEndDate": false
+  },
+  "sysidForum": 3
+}
+```
+
+**Step 2 — log the arrival action:**
+
+First, retrieve valid action types if you do not already have the `sysidActionType` for "arrival":
+
+```http
+GET /aq-api/lookup/VisitorActionType
+Authorization: Bearer <token>
+```
+
+Then log the action using the returned `sysidActionType`:
+
+```json
+POST /aq-api/visitoractions
+
+{
+  "sysidVisitorArrival": 9051,
+  "sysidActionType": 1
+}
+```
+
+<Tip>
+  Cache the results of `GET /aq-api/lookup/VisitorActionType` in your integration layer. These code-table values change only when your account administrator adds or modifies action types, so fetching them once at startup is sufficient for most use cases.
+</Tip>

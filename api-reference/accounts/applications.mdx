@@ -1,0 +1,216 @@
+---
+title: "Register and manage API applications in AgilQuest Reserve"
+description: "Register external applications that connect to the Reserve API and configure their authentication settings, type, and session behavior."
+---
+
+The application management endpoints let you register and manage the client applications that connect to the Reserve API. Each application record holds the credentials and configuration your integration needs — including the application type, JWT settings, and session behavior. You must register an application before it can authenticate against the API.
+
+<Warning>
+  Store application passwords securely immediately after creation. The API does not expose the password again after the initial response.
+</Warning>
+
+---
+
+## List all applications
+
+Returns all registered applications accessible to your token.
+
+```bash
+GET /aq-api/applications
+```
+
+---
+
+## Get an application
+
+Retrieves a single application by its system ID.
+
+```bash
+GET /aq-api/applications/{sysidApplication}
+```
+
+<ParamField path="sysidApplication" type="integer" required>
+  The system ID of the application to retrieve.
+</ParamField>
+
+---
+
+## Register an application
+
+Creates a new application record. After creation, store the password immediately — it cannot be retrieved again.
+
+```bash
+POST /aq-api/applications
+```
+
+<ParamField body="name" type="string" required>
+  A human-readable name for the application. Shown in the admin console.
+</ParamField>
+
+<ParamField body="login" type="string" required>
+  The username this application uses to authenticate with the API.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The password for this application's login. Store this value securely after creation.
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The ID of the account this application belongs to.
+</ParamField>
+
+<ParamField body="sysidApplicationType" type="integer" required>
+  The numeric ID corresponding to the application type. Must align with the `applicationType` value.
+</ParamField>
+
+<ParamField body="applicationType" type="string" required>
+  The category of the application. One of:
+
+  - `WEB_UI` — browser-based web application
+  - `EXCHANGE_ADDIN` — Microsoft Exchange add-in
+  - `PLAI` — PLAI integration
+  - `LOBBY_KIOSK` — lobby or kiosk display application
+  - `IOS_MOBILE` — native iOS application
+  - `ANDROID_MOBILE` — native Android application
+  - `ACCESSIBLE_INTERFACE` — accessibility-focused interface
+  - `OTHER` — any integration type not covered above
+</ParamField>
+
+<ParamField body="active" type="boolean" default="true">
+  Whether the application is active and allowed to authenticate.
+</ParamField>
+
+<ParamField body="mobileDevice" type="boolean" default="false">
+  Set to `true` for iOS and Android applications. Enables mobile-specific behavior.
+</ParamField>
+
+<ParamField body="useJWTToken" type="boolean" default="false">
+  When `true`, the application uses JSON Web Tokens for session authentication instead of session cookies.
+</ParamField>
+
+<ParamField body="ignoreConfiguredSessionTimeout" type="boolean" default="false">
+  When `true`, this application's sessions do not expire according to the account's configured timeout. Use with caution for long-running background integrations.
+</ParamField>
+
+<ParamField body="internalApplication" type="boolean" default="false">
+  Reserved for AgilQuest-built applications. Set this to `false` for all customer-built integrations.
+</ParamField>
+
+<Note>
+  The `internalApplication` flag distinguishes AgilQuest-built clients from customer integrations. Always set it to `false` when registering your own applications. Setting it to `true` may cause unexpected behavior if the application does not meet internal system requirements.
+</Note>
+
+### Example — register a web application
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url /aq-api/applications \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Room Booking Portal",
+    "login": "room-booking-portal",
+    "password": "s3cur3AppP@ss!",
+    "sysidAccount": 7,
+    "sysidApplicationType": 1,
+    "applicationType": "WEB_UI",
+    "active": true,
+    "mobileDevice": false,
+    "useJWTToken": true,
+    "ignoreConfiguredSessionTimeout": false,
+    "internalApplication": false
+  }'
+```
+
+```json Request body
+{
+  "name": "Room Booking Portal",
+  "login": "room-booking-portal",
+  "password": "s3cur3AppP@ss!",
+  "sysidAccount": 7,
+  "sysidApplicationType": 1,
+  "applicationType": "WEB_UI",
+  "active": true,
+  "mobileDevice": false,
+  "useJWTToken": true,
+  "ignoreConfiguredSessionTimeout": false,
+  "internalApplication": false
+}
+```
+
+</CodeGroup>
+
+<ResponseExample>
+
+```json 200
+{
+  "sysidApplication": 101,
+  "name": "Room Booking Portal",
+  "login": "room-booking-portal",
+  "sysidAccount": 7,
+  "applicationType": "WEB_UI",
+  "active": true,
+  "mobileDevice": false,
+  "useJWTToken": true,
+  "ignoreConfiguredSessionTimeout": false,
+  "internalApplication": false
+}
+```
+
+</ResponseExample>
+
+---
+
+## Update an application
+
+Modifies the configuration of an existing application. Only fields included in the request body are changed.
+
+```bash
+PUT /aq-api/applications/{sysidApplication}
+```
+
+<ParamField path="sysidApplication" type="integer" required>
+  The system ID of the application to update.
+</ParamField>
+
+---
+
+## Delete an application
+
+Permanently removes an application record. The application can no longer authenticate after deletion.
+
+```bash
+DELETE /aq-api/applications/{sysidApplication}
+```
+
+<ParamField path="sysidApplication" type="integer" required>
+  The system ID of the application to delete.
+</ParamField>
+
+<Warning>
+  Deleting an application immediately revokes its ability to authenticate. Any active sessions using this application's credentials will stop working. Deactivate the application first (`active: false`) if you need a grace period before full removal.
+</Warning>
+
+---
+
+## Application properties
+
+Application properties are key-value pairs that store additional configuration for your integration.
+
+### Get properties
+
+```bash
+GET /aq-api/applications/{sysidApplication}/properties
+```
+
+### Update properties
+
+```bash
+PUT /aq-api/applications/{sysidApplication}/properties
+```
+
+<ParamField path="sysidApplication" type="integer" required>
+  The system ID of the application whose properties you want to read or update.
+</ParamField>

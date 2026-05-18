@@ -1,0 +1,94 @@
+---
+title: "Reservations: How workspace bookings work in Reserve"
+description: "Understand the full reservation lifecycle in AgilQuest Reserve — from creation to cancellation — including key fields, statuses, and reservation groups."
+---
+
+A **reservation** in AgilQuest Reserve is a time-bounded booking that links a user to a resource. Understanding the reservation data model helps you build reliable booking integrations.
+
+## Reservation lifecycle
+
+```
+Available → Reserved → (Checked In) → Completed / Cancelled
+```
+
+1. **Available** — the resource has no conflicting reservation for the requested time
+2. **Reserved** — a confirmed booking exists; the resource is held for the user
+3. **Checked In** — the user has arrived (if check-in tracking is enabled)
+4. **Completed** — the reservation period has ended
+5. **Cancelled** — the reservation was cancelled before or during the booking window
+
+## Key reservation fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `sysidReservation` | integer | Unique reservation identifier |
+| `sysidResource` | integer | The booked resource |
+| `sysidUser` | integer | The user who made the booking |
+| `startAqDate` | AqDate | Start date and time |
+| `endAqDate` | AqDate | End date and time (or `noEndDate: true`) |
+| `sysidForum` | integer | The forum containing the resource |
+| `sysidAccount` | integer | The owning account |
+| `description` | string | Optional notes about the reservation |
+
+## AqDate format
+
+All times in Reserve use the `AqDate` object:
+
+```json
+{
+  "year": 2025,
+  "month": 6,
+  "dayOfMonth": 15,
+  "hour": 14,
+  "minute": 30,
+  "tzIdValue": "America/New_York",
+  "noEndDate": false
+}
+```
+
+Set `noEndDate: true` for reservations with no defined end time (e.g., all-day desk assignments).
+
+<Note>
+Always specify a `tzIdValue` to ensure times are interpreted correctly. Use the [timezones endpoint](/api-reference/locale) to retrieve valid timezone identifiers for your account.
+</Note>
+
+## Reservation groups
+
+A **reservation group** allows multiple individual reservations to be linked as a single logical event — useful for recurring meetings or multi-resource bookings. The [reservation event views endpoint](/api-reference/reservations/views) provides views into these grouped events.
+
+## Approval-required reservations
+
+If a resource or user group has an approval flow configured, creating a reservation may require approval before it is confirmed. The reservation enters a **pending** state until an approver acts on it.
+
+See the [Approval Workflows guide](/guides/approvals) for how to configure and manage approvals.
+
+## Charge codes
+
+Reservations can be associated with a **charge code** to track cost allocation. Your account's charge codes are managed via the [charge codes API](/api-reference/charge-codes) and attached to reservations at booking time.
+
+## ICS / calendar export
+
+If your account has `allowICS: true`, reservations can be exported as iCalendar (`.ics`) files for import into calendar applications. This is configured at the account level by your administrator.
+
+## Viewing reservations
+
+The [reservation views endpoint](/api-reference/reservations/views) lets you query reservations with rich filtering:
+
+- By user (`sysidUser`)
+- By resource (`sysidResource`)
+- By forum (`sysidForum`)
+- By date range
+- By account
+
+View queries support pagination via `startRow` / `maxRows`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Create a Reservation" icon="calendar-plus" href="/api-reference/reservations/create">
+    Full API reference for creating reservations.
+  </Card>
+  <Card title="Making a Reservation" icon="rocket" href="/guides/making-a-reservation">
+    Step-by-step guide to booking a workspace.
+  </Card>
+</CardGroup>

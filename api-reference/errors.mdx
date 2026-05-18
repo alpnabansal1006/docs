@@ -1,0 +1,150 @@
+---
+title: "Reserve REST API error codes and troubleshooting guide"
+description: "How the Reserve API signals errors — HTTP status codes, the error response body structure, and guidance for common failure scenarios."
+---
+
+When a request fails, the Reserve API returns an appropriate HTTP status code and a JSON body that describes the error in detail. Use the status code to determine the category of failure and the response body to understand the specific cause.
+
+## HTTP status codes
+
+| Status code | Meaning |
+|-------------|---------|
+| `200 OK` | The request succeeded. The response body contains the result. |
+| `400 Bad Request` | The request was malformed or missing required fields. Check the error body for details. |
+| `401 Unauthorized` | The `Authorization` header is missing, invalid, or the session has expired. |
+| `403 Forbidden` | The token is valid but the authenticated application or user lacks permission for this action. |
+| `404 Not Found` | The requested resource, reservation, or entity does not exist. |
+| `409 Conflict` | The request conflicts with the current state — for example, the resource is already booked for the requested time. |
+| `500 Internal Server Error` | An unexpected error occurred on the server. Retry after a short wait; if the problem persists, contact your administrator. |
+
+## Error response structure
+
+All error responses use the `AgilquestExceptionData` schema:
+
+```json
+{
+  "identifier": 12345,
+  "message": "Human-readable error message",
+  "errorCode": 1001,
+  "subErrorCode": 0,
+  "arguments": []
+}
+```
+
+### Fields
+
+<ParamField body="identifier" type="integer">
+  A unique numeric identifier for this specific error occurrence. Include this value when reporting an issue to your administrator — it helps trace the error in server logs.
+</ParamField>
+
+<ParamField body="message" type="string">
+  A human-readable description of what went wrong. This is the fastest way to understand the failure at a glance.
+</ParamField>
+
+<ParamField body="errorCode" type="integer">
+  A numeric code that categorizes the error type. Use this to handle specific failure scenarios programmatically.
+</ParamField>
+
+<ParamField body="subErrorCode" type="integer">
+  A secondary code that provides more granular detail within the error category. May be `0` when no additional categorization applies.
+</ParamField>
+
+<ParamField body="arguments" type="array">
+  An array of `ExceptionArgument` objects that supply values referenced in parameterized error messages. May be empty.
+</ParamField>
+
+### ExceptionArgument
+
+When the `arguments` array is populated, each entry is an `ExceptionArgument` object:
+
+<ParamField body="arguments[].name" type="string">
+  The name of the argument, corresponding to a placeholder in the error message template.
+</ParamField>
+
+<ParamField body="arguments[].value" type="string">
+  The runtime value substituted into the error message for this argument.
+</ParamField>
+
+## Common error scenarios
+
+### Invalid or missing credentials (401)
+
+Your session token is absent, malformed, or has expired.
+
+```json
+{
+  "identifier": 98201,
+  "message": "Session token is invalid or has expired.",
+  "errorCode": 2001,
+  "subErrorCode": 0,
+  "arguments": []
+}
+```
+
+**Fix:** Re-authenticate by POSTing to `/aq-api/login` to obtain a fresh session token, then retry the request with the new token in the `Authorization` header.
+
+---
+
+### Missing required fields (400)
+
+A required field was omitted from the request body.
+
+```json
+{
+  "identifier": 54102,
+  "message": "Required field 'sysidResource' is missing.",
+  "errorCode": 1001,
+  "subErrorCode": 0,
+  "arguments": [
+    { "name": "field", "value": "sysidResource" }
+  ]
+}
+```
+
+**Fix:** Review the request body against the endpoint's parameter documentation and supply all required fields.
+
+---
+
+### Resource already booked (409)
+
+The resource is not available for the requested time slot.
+
+```json
+{
+  "identifier": 77340,
+  "message": "The resource is already reserved for the requested time period.",
+  "errorCode": 3005,
+  "subErrorCode": 0,
+  "arguments": []
+}
+```
+
+**Fix:** Query the [Availability API](/api-reference/reservations/availability) to find open time slots for the resource before submitting a reservation.
+
+---
+
+### Resource or entity not found (404)
+
+The ID supplied does not match any record in the system.
+
+```json
+{
+  "identifier": 61890,
+  "message": "No resource found with the given identifier.",
+  "errorCode": 1404,
+  "subErrorCode": 0,
+  "arguments": [
+    { "name": "sysidResource", "value": "99999" }
+  ]
+}
+```
+
+**Fix:** Verify the ID is correct. Use the list endpoints to retrieve valid IDs from your account.
+
+## Debugging tips
+
+- **Start with `message`** — the human-readable message usually describes the problem clearly enough to identify the fix without further investigation.
+- **Use `errorCode` and `subErrorCode` for programmatic handling** — map these values to specific retry or recovery logic in your integration code.
+- **Log `identifier`** — the occurrence identifier lets your administrator find the full server-side stack trace for unexpected `500` errors.
+- **Check `arguments`** — parameterized messages include the exact field name or value that triggered the error, which narrows down which part of your request body needs correction.
+- **401 vs 403** — a `401` means authentication failed entirely; a `403` means you authenticated successfully but the action requires elevated permissions not granted to your application or user.

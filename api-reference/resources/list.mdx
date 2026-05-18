@@ -1,0 +1,237 @@
+---
+title: "Resources API — list, create, update, and delete"
+description: "Create, retrieve, update, and delete bookable resources in AgilQuest Reserve. Resources must be active to appear available for booking."
+---
+
+Resources are the bookable assets in AgilQuest Reserve — rooms, desks, phone booths, and other spaces. Use the resource endpoints below to manage the full lifecycle of a resource: creating it, retrieving it by ID, updating its properties, and deleting it when it is no longer needed.
+
+<Note>
+Only resources with `active` set to `true` are available for booking. Inactive resources are hidden from availability queries and cannot be reserved.
+</Note>
+
+## List resources
+
+Retrieve all resources for an account or forum.
+
+```
+GET /aq-api/resources
+```
+
+**Query parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidAccount` | integer | Filter resources by account ID. |
+| `sysidForum` | integer | Filter resources by forum (location) ID. |
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/resources?sysidAccount=101' \
+  --header 'Authorization: Bearer <token>'
+```
+
+**Response**
+
+```json
+{
+  "resources": [
+    {
+      "sysidResource": 3001,
+      "name": "Conference Room A",
+      "sysidForum": 2010,
+      "sysidAccount": 101,
+      "active": true,
+      "capacity": 12,
+      "description": "Large conference room with A/V equipment"
+    },
+    {
+      "sysidResource": 3002,
+      "name": "Hot Desk 14",
+      "sysidForum": 2010,
+      "sysidAccount": 101,
+      "active": true,
+      "capacity": 1,
+      "description": "Standing-height hot desk, east wing"
+    }
+  ]
+}
+```
+
+## Get a resource
+
+Retrieve a single resource by its ID.
+
+```
+GET /aq-api/resources/{sysidResource}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResource` | integer | The integer ID of the resource to retrieve. |
+
+**Example**
+
+```bash cURL
+curl --request GET \
+  --url '/aq-api/resources/3001' \
+  --header 'Authorization: Bearer <token>'
+```
+
+## Create a resource
+
+Create a new bookable resource.
+
+```
+POST /aq-api/resources
+```
+
+**Request body**
+
+<ParamField body="name" type="string" required>
+  Display name for the resource, for example `"Conference Room B"`.
+</ParamField>
+
+<ParamField body="sysidForum" type="integer" required>
+  The ID of the forum (location) this resource belongs to. Use the [Locations API](/api-reference/resources/locations) to look up valid forum IDs.
+</ParamField>
+
+<ParamField body="sysidAccount" type="integer" required>
+  The ID of the account that owns this resource.
+</ParamField>
+
+<ParamField body="active" type="boolean" default="true">
+  Whether the resource is available for booking. Set to `false` to create an inactive resource that does not appear in availability searches.
+</ParamField>
+
+<ParamField body="capacity" type="integer">
+  Maximum number of occupants the resource can accommodate.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description of the resource, such as its features, location within a building, or booking policies.
+</ParamField>
+
+**Example**
+
+```bash cURL
+curl --request POST \
+  --url '/aq-api/resources' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Conference Room B",
+    "sysidForum": 2010,
+    "sysidAccount": 101,
+    "active": true,
+    "capacity": 8,
+    "description": "Mid-size conference room, second floor"
+  }'
+```
+
+**Response**
+
+```json
+{
+  "sysidResource": 3003,
+  "name": "Conference Room B",
+  "sysidForum": 2010,
+  "sysidAccount": 101,
+  "active": true,
+  "capacity": 8,
+  "description": "Mid-size conference room, second floor"
+}
+```
+
+**Response fields**
+
+<ResponseField name="sysidResource" type="integer" required>
+  Server-assigned integer ID for the new resource. Store this value to reference the resource in future requests.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name of the resource.
+</ResponseField>
+
+<ResponseField name="sysidForum" type="integer" required>
+  The forum (location) this resource belongs to.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer" required>
+  The account that owns this resource.
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the resource is currently available for booking.
+</ResponseField>
+
+<ResponseField name="capacity" type="integer">
+  Maximum occupant count.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Optional description of the resource.
+</ResponseField>
+
+## Update a resource
+
+Update the properties of an existing resource.
+
+```
+PUT /aq-api/resources/{sysidResource}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResource` | integer | The integer ID of the resource to update. |
+
+Send the same fields as the create request. Only the fields you include are updated. To deactivate a resource so it no longer appears in booking searches, set `active` to `false`.
+
+**Example**
+
+```bash cURL
+curl --request PUT \
+  --url '/aq-api/resources/3003' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "active": false
+  }'
+```
+
+## Delete a resource
+
+Permanently delete a resource.
+
+```
+DELETE /aq-api/resources/{sysidResource}
+```
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `sysidResource` | integer | The integer ID of the resource to delete. |
+
+**Example**
+
+```bash cURL
+curl --request DELETE \
+  --url '/aq-api/resources/3003' \
+  --header 'Authorization: Bearer <token>'
+```
+
+<Warning>
+Deleting a resource is permanent. Any existing reservations that reference the resource may be affected. Consider setting `active` to `false` instead to retain the resource record.
+</Warning>
+
+## Related pages
+
+- [Resource views](/api-reference/resources/views) — query resources with filter criteria
+- [Resource groups](/api-reference/resources/groups) — organize resources into collections
+- [Locations](/api-reference/resources/locations) — look up forum IDs for the `sysidForum` field

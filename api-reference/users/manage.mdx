@@ -1,0 +1,248 @@
+---
+title: "User management API — create, update, delete users"
+description: "Manage users in AgilQuest Reserve with endpoints for creating, retrieving, updating, deleting, and inviting users within an account."
+---
+
+The user management endpoints let you create and maintain user records within an account. Use these endpoints to provision new users, update profile information, deactivate accounts, and handle the invitation flow for users joining via email link. All requests require a valid Bearer token and must target a specific account using `sysidAccount`.
+
+---
+
+## Get a user
+
+Retrieves a single user record by their unique system ID.
+
+```bash
+GET /aq-api/users/{sysidUser}
+```
+
+<ParamField path="sysidUser" type="integer" required>
+  The system ID of the user to retrieve. All IDs use the `sysid` prefix convention (e.g., `42`).
+</ParamField>
+
+<ResponseField name="sysidUser" type="integer" required>
+  The unique system identifier for the user.
+</ResponseField>
+
+<ResponseField name="sysidAccount" type="integer" required>
+  The ID of the account this user belongs to.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  The user's first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  The user's last name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  The user's email address.
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the user account is currently active. Inactive users cannot log in.
+</ResponseField>
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url /aq-api/users/42 \
+  --header 'Authorization: Bearer <token>'
+```
+
+</CodeGroup>
+
+<ResponseExample>
+
+```json 200
+{
+  "sysidUser": 42,
+  "sysidAccount": 7,
+  "firstName": "Mara",
+  "lastName": "Chen",
+  "email": "mara.chen@example.com",
+  "login": "mara.chen",
+  "active": true
+}
+```
+
+</ResponseExample>
+
+---
+
+## Create a user
+
+Creates a new user within an account.
+
+```bash
+POST /aq-api/users
+```
+
+<ParamField body="sysidAccount" type="integer" required>
+  The ID of the account to add this user to.
+</ParamField>
+
+<ParamField body="firstName" type="string">
+  The user's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  The user's last name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  The user's email address. Used for notifications and login if no separate login is set.
+</ParamField>
+
+<ParamField body="login" type="string">
+  The username for authentication. Must be unique within the account.
+</ParamField>
+
+<ParamField body="password" type="string">
+  The user's initial password. Enforce your organization's password policy before sending.
+</ParamField>
+
+<ParamField body="active" type="boolean" default="true">
+  Set to `false` to create the user in a deactivated state.
+</ParamField>
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url /aq-api/users \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "sysidAccount": 7,
+    "firstName": "Mara",
+    "lastName": "Chen",
+    "email": "mara.chen@example.com",
+    "login": "mara.chen",
+    "password": "s3cur3P@ssw0rd",
+    "active": true
+  }'
+```
+
+```json Request body
+{
+  "sysidAccount": 7,
+  "firstName": "Mara",
+  "lastName": "Chen",
+  "email": "mara.chen@example.com",
+  "login": "mara.chen",
+  "password": "s3cur3P@ssw0rd",
+  "active": true
+}
+```
+
+</CodeGroup>
+
+<ResponseExample>
+
+```json 200
+{
+  "sysidUser": 42,
+  "sysidAccount": 7,
+  "firstName": "Mara",
+  "lastName": "Chen",
+  "email": "mara.chen@example.com",
+  "login": "mara.chen",
+  "active": true
+}
+```
+
+</ResponseExample>
+
+---
+
+## Update a user
+
+Updates an existing user's profile fields. Only the fields you include in the request body are modified.
+
+```bash
+PUT /aq-api/users/{sysidUser}
+```
+
+<ParamField path="sysidUser" type="integer" required>
+  The system ID of the user to update.
+</ParamField>
+
+<ParamField body="firstName" type="string">
+  Updated first name.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Updated last name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated email address.
+</ParamField>
+
+<ParamField body="active" type="boolean">
+  Set to `false` to deactivate the user without deleting the record. See the note below on soft vs. hard deletion.
+</ParamField>
+
+<Note>
+  **Deactivating vs. deleting a user:** Setting `active: false` disables the user's ability to log in while preserving all associated data, reservations, and audit history. Use `DELETE` only when you need to permanently remove a user record with no recovery path.
+</Note>
+
+---
+
+## Delete a user
+
+Permanently removes a user record from the system. This action cannot be undone.
+
+```bash
+DELETE /aq-api/users/{sysidUser}
+```
+
+<ParamField path="sysidUser" type="integer" required>
+  The system ID of the user to delete.
+</ParamField>
+
+<Warning>
+  Deleting a user is irreversible. If you only need to prevent login access, set `active: false` via the update endpoint instead.
+</Warning>
+
+---
+
+## Accept a user invitation
+
+Completes the onboarding flow for a user who received an invitation link. Send this request on behalf of the invitee after they follow the emailed link.
+
+```bash
+POST /aq-api/users/invitation
+```
+
+<ParamField body="link" type="string" required>
+  The full invitation URL from the email sent to the user.
+</ParamField>
+
+<ParamField body="privateProfile" type="boolean" default="false">
+  When `true`, the user's profile is hidden from directory searches and other users within the account.
+</ParamField>
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url /aq-api/users/invitation \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "link": "https://your-instance.example.com/invite?token=abc123",
+    "privateProfile": false
+  }'
+```
+
+```json Request body
+{
+  "link": "https://your-instance.example.com/invite?token=abc123",
+  "privateProfile": false
+}
+```
+
+</CodeGroup>

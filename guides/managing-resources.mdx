@@ -1,0 +1,277 @@
+---
+title: "How to manage bookable resources in AgilQuest Reserve"
+description: "Learn how to list, filter, and manage resources including rooms and desks, resource groups, room configurations, and amenity attributes in AgilQuest Reserve."
+---
+
+Resources are the bookable assets in AgilQuest Reserve — conference rooms, hot desks, collaboration spaces, and more. This guide covers how to list resources at a forum location, filter them using views and criteria, organize them into groups, configure room seating layouts, and describe their amenities using attributes.
+
+## Listing resources for a forum
+
+Use `GET /aq-api/resources` to retrieve all resources associated with a specific forum. Pass the `sysidForum` as a query parameter to scope results to a single location.
+
+<CodeGroup>
+
+```json Request
+GET /aq-api/resources?sysidForum=10&startRow=0&maxRows=25
+```
+
+```json Response
+{
+  "resources": [
+    {
+      "sysidResource": 305,
+      "name": "Lakeview Conference Room",
+      "sysidForum": 10,
+      "resourceType": "ROOM",
+      "capacity": 8,
+      "floor": "3",
+      "building": "Tower A",
+      "active": true,
+      "requiresApproval": false,
+      "sysidResourceGroup": 21
+    },
+    {
+      "sysidResource": 401,
+      "name": "Hot Desk 4B",
+      "sysidForum": 10,
+      "resourceType": "DESK",
+      "capacity": 1,
+      "floor": "4",
+      "building": "Tower B",
+      "active": true,
+      "requiresApproval": false,
+      "sysidResourceGroup": 35
+    }
+  ],
+  "hasAdditional": true,
+  "nextStartRow": 25
+}
+```
+
+</CodeGroup>
+
+<Tip>Use `hasAdditional` and `nextStartRow` to paginate through large resource lists. Pass `nextStartRow` as the `startRow` value in your next request to retrieve the following page.</Tip>
+
+## Querying resources with views and filters
+
+For more targeted searches, use the [resource views endpoint](/api-reference/resources/views) to query resources using structured criteria. This is useful when you need to find resources by name, filter to active-only records, or scope to a particular forum.
+
+<Steps>
+  <Step title="Build a resource view criteria object">
+    Construct a `ResourceViewCriteria` body with the filters you need. All fields are optional — include only the ones relevant to your query.
+
+    <CodeGroup>
+
+    ```json Request
+    POST /aq-api/resource-views/search
+
+    {
+      "criteria": {
+        "nameSearch": "conference",
+        "activeOnly": true,
+        "sysidForum": 10,
+        "resourceType": "ROOM",
+        "minCapacity": 4
+      },
+      "startRow": 0,
+      "maxRows": 20
+    }
+    ```
+
+    ```json Response
+    {
+      "resources": [
+        {
+          "sysidResource": 305,
+          "name": "Lakeview Conference Room",
+          "sysidForum": 10,
+          "resourceType": "ROOM",
+          "capacity": 8,
+          "active": true,
+          "requiresApproval": false,
+          "attributes": [
+            { "name": "projector", "value": "true" },
+            { "name": "whiteboard", "value": "true" },
+            { "name": "videoconference", "value": "true" }
+          ]
+        },
+        {
+          "sysidResource": 308,
+          "name": "North Conference Suite",
+          "sysidForum": 10,
+          "resourceType": "ROOM",
+          "capacity": 12,
+          "active": true,
+          "requiresApproval": true,
+          "attributes": [
+            { "name": "catering", "value": "available" },
+            { "name": "videoconference", "value": "true" }
+          ]
+        }
+      ],
+      "hasAdditional": false
+    }
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Filter by resource attributes">
+    To narrow results further — for example, only rooms with a projector — include an `attributeFilters` array in your criteria.
+
+    ```json
+    POST /aq-api/resource-views/search
+
+    {
+      "criteria": {
+        "activeOnly": true,
+        "sysidForum": 10,
+        "resourceType": "ROOM",
+        "attributeFilters": [
+          { "name": "projector", "value": "true" },
+          { "name": "videoconference", "value": "true" }
+        ]
+      },
+      "startRow": 0,
+      "maxRows": 10
+    }
+    ```
+  </Step>
+</Steps>
+
+## Resource groups
+
+Resource groups let you organize related resources under a logical category — for example, grouping all rooms on a specific floor, or all hot desks in a particular wing. Use the [resource groups API](/api-reference/resources/groups) to create and manage groups.
+
+### Creating a resource group
+
+```json
+POST /aq-api/resource-groups
+
+{
+  "name": "Tower A — Floor 3 Rooms",
+  "sysidForum": 10,
+  "description": "All bookable conference rooms on the third floor of Tower A",
+  "active": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidResourceGroup": 21,
+  "name": "Tower A — Floor 3 Rooms",
+  "sysidForum": 10,
+  "description": "All bookable conference rooms on the third floor of Tower A",
+  "active": true
+}
+```
+
+### Assigning a resource to a group
+
+Update the `sysidResourceGroup` field on a resource to assign it to a group:
+
+```json
+PUT /aq-api/resources/305
+
+{
+  "sysidResource": 305,
+  "sysidResourceGroup": 21
+}
+```
+
+<Note>A resource can belong to only one resource group at a time. To reassign it, update the `sysidResourceGroup` field with the new group ID.</Note>
+
+## Room configurations
+
+Room configurations describe the physical seating arrangements available for a room resource — for example, theater style, classroom, boardroom, or U-shape. Use the room configuration endpoints to define and manage these layouts.
+
+### Listing configurations for a resource
+
+```json
+GET /aq-api/room-configurations?sysidResource=305
+```
+
+**Response:**
+
+```json
+{
+  "roomConfigurations": [
+    {
+      "sysidRoomConfiguration": 7,
+      "sysidResource": 305,
+      "layoutName": "Boardroom",
+      "seatingCapacity": 8,
+      "description": "Rectangular table with chairs on all sides",
+      "active": true
+    },
+    {
+      "sysidRoomConfiguration": 8,
+      "sysidResource": 305,
+      "layoutName": "Theater",
+      "seatingCapacity": 20,
+      "description": "Rows of chairs facing a presentation screen",
+      "active": true
+    }
+  ]
+}
+```
+
+### Creating a room configuration
+
+```json
+POST /aq-api/room-configurations
+
+{
+  "sysidResource": 305,
+  "layoutName": "Workshop",
+  "seatingCapacity": 12,
+  "description": "Clusters of tables for group work",
+  "active": true
+}
+```
+
+<Tip>When a requestor creates a reservation, they can specify a `sysidRoomConfiguration` to indicate which layout they need. Facility teams can use this to set up the room in advance.</Tip>
+
+## Resource attributes
+
+Attributes are key-value metadata attached to a resource that describe its amenities and capabilities — things like whether it has a projector, its AV setup, or catering availability. You define attributes at the resource level and use them to filter availability searches.
+
+### Adding attributes to a resource
+
+```json
+PUT /aq-api/resources/305/attributes
+
+{
+  "attributes": [
+    { "name": "projector", "value": "true" },
+    { "name": "whiteboard", "value": "true" },
+    { "name": "videoconference", "value": "true" },
+    { "name": "max_display_resolution", "value": "4K" },
+    { "name": "catering", "value": "available" }
+  ]
+}
+```
+
+**Response:**
+
+```json
+{
+  "sysidResource": 305,
+  "attributes": [
+    { "name": "projector", "value": "true" },
+    { "name": "whiteboard", "value": "true" },
+    { "name": "videoconference", "value": "true" },
+    { "name": "max_display_resolution", "value": "4K" },
+    { "name": "catering", "value": "available" }
+  ]
+}
+```
+
+<Warning>Attribute names are case-sensitive and must be consistent across resources so that filters in resource view queries return accurate results. Establish a naming convention before populating attributes at scale.</Warning>
+
+## Related guides
+
+- [Making a reservation](/guides/making-a-reservation) — Check availability and book resources using the IDs discovered here.
+- [Approvals](/guides/approvals) — Configure approval workflows for resources that require it.
